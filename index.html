@@ -98,7 +98,7 @@ async function sync(){
   try{
     const r=await(await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:cfg.key,data})})).json();
     if(r.error)throw Error(r.error);
-    merge(r.data);save();render();$('#status').textContent='Synced at '+new Date().toLocaleTimeString();
+    const before=JSON.stringify(data);merge(r.data);if(JSON.stringify(data)!==before){save();render()}$('#status').textContent='Synced at '+new Date().toLocaleTimeString();
   }catch(e){$('#status').textContent='Saved on this device, not synced: '+e.message}
   busy=false;if(again){again=false;sync()}
 }
@@ -128,7 +128,7 @@ document.onclick=e=>{
 $('#setup').onsubmit=e=>{e.preventDefault();cfg=Object.fromEntries(new FormData(e.target));localStorage.setItem('cfg',JSON.stringify(cfg));sync()};
 $('#setup').url.value=cfg.url||'';$('#setup').key.value=cfg.key||'';
 $('nav').onclick=e=>{const t=e.target.dataset.tab;if(!t)return;for(const b of $('nav').children){b.classList.toggle('on',b===e.target);$('#'+b.dataset.tab).hidden=b!==e.target}};
-render();sync();setInterval(()=>document.hidden||sync(),30000);
+render();sync();setInterval(()=>document.hidden||busy||sync(),3000);
 addEventListener('online',sync);document.addEventListener('visibilitychange',()=>document.hidden||sync());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
