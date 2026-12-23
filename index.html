@@ -23,7 +23,7 @@ svg{width:100%;height:160px;color:var(--accent)}#hits button{display:block;width
 section{animation:fade .4s}@keyframes fade{from{opacity:0;transform:translateY(8px)}}@keyframes grow{from{width:0}}@media(prefers-reduced-motion){*{animation:none!important}}
 </style></head><body>
 <h1>Stock Ledger</h1><p id="status"></p><div id="gate"><div id="signin"><h2>Welcome back</h2><form id="login"><input name="user" placeholder="Username" required autocapitalize="none" autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button>Log in</button></form><button class="link" id="lost">Forgot password?</button></div>
-<div id="recover" hidden><h2>Reset password</h2><form id="forgot"><input name="user" placeholder="Username" required autocapitalize="none"><button>Email me a code</button></form><form id="reset" hidden><input name="user" type="hidden"><p id="timer"></p><input name="code" inputmode="numeric" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form><button class="link" id="back">Back to log in</button></div></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
+<div id="recover" hidden><h2>Reset password</h2><form id="forgot"><input name="user" placeholder="Username" required autocapitalize="none"><button>Email me a code</button></form><form id="reset" hidden><input name="user" type="hidden"><p id="timer"></p><input name="code" inputmode="numeric" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form><button class="link" id="have">I already have a code</button><button class="link" id="back">Back to log in</button></div></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
 <h2>Add a trade</h2>
 <form id="trade"><input name="date" type="date" required><select name="br" required><option value="">Broker</option><option>Groww</option><option>Shree Varahi</option></select>
 <input name="sym" placeholder="Search symbol or company" required autocomplete="off"><input name="name" placeholder="Stock name">
@@ -40,7 +40,7 @@ section{animation:fade .4s}@keyframes fade{from{opacity:0;transform:translateY(8
 </section><section id="tax" hidden><h2>Capital gains</h2><select id="fy"></select><div class="wrap"><table id="summary"></table></div><h2>Sold lots</h2><div class="wrap"><table id="lots"></table></div><p>For reference only. STT is estimated and added back. * Bought before February 2018: grandfathering is not applied.</p></section><section id="settings" hidden><h2>Brokerage and taxes (delivery)</h2><p>Brokerage is the percentage of trade value, limited by the minimum and maximum. DP is per stock per day on sells, before GST.</p><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><button data-move="Groww">Groww</button> <button data-move="Shree Varahi">Shree Varahi</button></section><section id="sync" hidden><h2>Account</h2><p id="who"></p><button id="logout">Log out</button> <label><input type="checkbox" id="auto"> Log out after 5 minutes without activity</label>
 <h2>Change password</h2><form id="pass"><input name="old" type="password" placeholder="Current password" required><input name="next" type="password" minlength="8" placeholder="New password" required><button>Change password</button></form>
 <h2>Recovery email</h2><form id="mail"><input name="email" type="email" placeholder="Email" required><input name="current" type="password" placeholder="Current password" required><button>Save email</button></form>
-<div id="admin" hidden><h2>Add user</h2><form id="adduser"><input name="name" placeholder="Username" required><input name="email" type="email" placeholder="Email (for reset)"><input name="newPassword" minlength="8" placeholder="Password" required><button>Add user</button></form><h2>Users</h2><div class="wrap"><table id="users"></table></div></div>
+<div id="admin" hidden><h2>Add user</h2><form id="adduser"><input name="name" placeholder="Username" required><input name="email" type="email" placeholder="Email (for reset)"><input name="newPassword" minlength="8" placeholder="Password" required><button>Add user</button></form><h2>Users</h2><div class="wrap"><table id="users"></table></div><div class="box" id="choose" hidden><p id="chooseName"></p><button id="byMail">Email a code to the user</button> <button id="byMe">Set it myself</button> <button id="noReset">Cancel</button></div></div>
 </section><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="tax">Report</button><button data-tab="settings">Settings</button><button data-tab="sync">Account</button></nav>
 <script src="config.js"></script>
 <script>
@@ -250,6 +250,15 @@ async function run(task,done){try{await task();alert(done)}catch(e){alert(e.mess
 function onForm(id,handler){$(id).onsubmit=e=>{e.preventDefault();const form=e.target;handler(Object.fromEntries(new FormData(form)),form)}}
 let clock;
 function recover(on){clearInterval(clock);$('#signin').hidden=on;$('#recover').hidden=!on;$('#forgot').hidden=false;$('#reset').hidden=true;$('#forgot').reset();$('#reset').reset()}
+let target='';
+$('#noReset').onclick=()=>$('#choose').hidden=true;
+$('#byMail').onclick=()=>run(async()=>{await me('sendReset',{name:target});$('#choose').hidden=true},'Code emailed. It works for 5 minutes.');
+$('#byMe').onclick=()=>{const p=prompt('New password for '+target);if(p)run(async()=>{await me('resetUser',{name:target,newPassword:p});$('#choose').hidden=true},'Password reset.')};
+$('#have').onclick=()=>{
+  const user=$('#forgot').elements.user.value.trim().toLowerCase();if(!user)return alert('Type your username first.');
+  clearInterval(clock);$('#timer').textContent='Enter the code from your email.';
+  $('#forgot').hidden=true;$('#reset').hidden=false;$('#reset').elements.user.value=user;
+};
 $('#lost').onclick=()=>recover(true);$('#back').onclick=()=>recover(false);
 onForm('#forgot',f=>run(async()=>{
   const user=f.user.trim().toLowerCase();await api({action:'forgot',user});
@@ -264,7 +273,7 @@ onForm('#adduser',(f,form)=>run(async()=>{await me('addUser',f);form.reset();loa
 document.addEventListener('click',e=>{
   const{reset,remove,tab}=e.target.dataset;
   if(tab==='sync')loadAccount();
-  if(reset){const p=prompt('New password for '+reset);if(p)run(()=>me('resetUser',{name:reset,newPassword:p}),'Password reset.')}
+  if(reset){target=reset;$('#chooseName').textContent='Reset password for '+reset;$('#choose').hidden=false;$('#choose').scrollIntoView()}
   if(remove&&confirm('Delete '+remove+' and move their data to Drive trash?'))run(async()=>{await me('deleteUser',{name:remove});loadAccount()},'User deleted.');
 });
 $('nav').onclick=e=>{const t=e.target.dataset.tab;if(!t)return;for(const b of $('nav').children){b.classList.toggle('on',b===e.target);$('#'+b.dataset.tab).hidden=b!==e.target}};
