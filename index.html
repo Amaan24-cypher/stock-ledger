@@ -9,7 +9,7 @@ input,select,button{font:inherit;padding:11px;border:1px solid var(--line);borde
 button{cursor:pointer}form button{background:var(--accent);color:var(--bg);border:0;font-weight:600}
 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:10px;background:var(--card);border-top:1px solid var(--line)}
-nav button{flex:1;max-width:200px}nav .on{background:var(--accent);color:var(--bg)}
+nav button{padding:11px 2px;flex:1;max-width:200px}nav .on{background:var(--accent);color:var(--bg)}
 .wrap,.box{overflow-x:auto;background:var(--card);border-radius:10px}.box{padding:12px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}
 .up{color:var(--up)}.down{color:var(--down)}
@@ -19,7 +19,7 @@ svg{width:100%;height:160px;color:var(--accent)}
 #hits button{display:block;width:100%;text-align:left}label{font-size:13px}label input{width:100%;box-sizing:border-box}
 body.out section,body.out nav,body:not(.out) #gate{display:none}
 </style></head><body>
-<h1>Stock Ledger</h1><p id="status"></p><div id="gate"><h2>Log in</h2><form id="login"><input name="user" placeholder="Username" required autocapitalize="none" autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button>Log in</button></form></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
+<h1>Stock Ledger</h1><p id="status"></p><div id="gate"><h2>Log in</h2><form id="login"><input name="user" placeholder="Username" required autocapitalize="none" autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button>Log in</button></form><h2>Forgot password?</h2><form id="forgot"><input name="user" placeholder="Username" required><button>Email me a code</button></form><form id="reset"><input name="user" placeholder="Username" required><input name="code" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
 <h2>Add a trade</h2>
 <form id="trade"><input name="date" type="date" required><select name="br" required><option value="">Broker</option><option>Groww</option><option>Shree Varahi</option></select>
 <input name="sym" placeholder="Search symbol or company" required autocomplete="off"><input name="name" placeholder="Stock name">
@@ -33,8 +33,11 @@ body.out section,body.out nav,body:not(.out) #gate{display:none}
 <select name="type"><option>BONUS</option><option>SPLIT</option></select>
 <input name="a" type="number" min="1" step="1" placeholder="First number" required><input name="b" type="number" min="1" step="1" placeholder="Second number" required><button>Save</button></form>
 <h2>Trades</h2><div class="wrap"><table id="trades"></table></div>
-</section><section id="settings" hidden><h2>Brokerage and taxes (delivery)</h2><p>Brokerage is the percentage of trade value, limited by the minimum and maximum. DP is per stock per day on sells, before GST.</p><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><button data-move="Groww">Groww</button> <button data-move="Shree Varahi">Shree Varahi</button></section><section id="sync" hidden><h2>Account</h2><p id="who"></p><button id="logout">Log out</button>
-</section><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="settings">Settings</button><button data-tab="sync">Account</button></nav>
+</section><section id="tax" hidden><h2>Capital gains</h2><select id="fy"></select><div class="wrap"><table id="summary"></table></div><h2>Sold lots</h2><div class="wrap"><table id="lots"></table></div><p>For reference only. STT is estimated and added back. * Bought before February 2018: grandfathering is not applied.</p></section><section id="settings" hidden><h2>Brokerage and taxes (delivery)</h2><p>Brokerage is the percentage of trade value, limited by the minimum and maximum. DP is per stock per day on sells, before GST.</p><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><button data-move="Groww">Groww</button> <button data-move="Shree Varahi">Shree Varahi</button></section><section id="sync" hidden><h2>Account</h2><p id="who"></p><button id="logout">Log out</button>
+<h2>Change password</h2><form id="pass"><input name="old" type="password" placeholder="Current password" required><input name="next" type="password" minlength="8" placeholder="New password" required><button>Change password</button></form>
+<h2>Recovery email</h2><form id="mail"><input name="email" type="email" placeholder="Email" required><input name="current" type="password" placeholder="Current password" required><button>Save email</button></form>
+<div id="admin" hidden><h2>Add user</h2><form id="adduser"><input name="name" placeholder="Username" required><input name="email" type="email" placeholder="Email (for reset)"><input name="newPassword" minlength="8" placeholder="Password" required><button>Add user</button></form><h2>Users</h2><div class="wrap"><table id="users"></table></div></div>
+</section><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="tax">Report</button><button data-tab="settings">Settings</button><button data-tab="sync">Account</button></nav>
 <script src="config.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -47,23 +50,38 @@ const rank=t=>t.type==='BUY'?1:t.type==='SELL'?2:0;
 const live=t=>Object.values(t).filter(x=>!x.del).sort((a,b)=>a.date.localeCompare(b.date)||rank(a)-rank(b)||a.u-b.u);
 // FIFO per broker account; splits and bonus apply to every broker holding the stock
 function calc(trades){
-  const s={};let bad=null;
+  const s={},gains=[];let bad=null;
   for(const t of live(trades)){
     if(t.a){
       for(const h of Object.values(s).filter(h=>h.sym===t.sym)){
-        if(t.type==='SPLIT'){const f=t.a/t.b;h.lots.forEach(l=>{l.q*=f;l.c/=f})}
-        else{const n=Math.floor(h.lots.reduce((x,l)=>x+l.q,0)*t.a/t.b+1e-8);if(n)h.lots.push({q:n,c:0})}
+        if(t.type==='SPLIT'){const f=t.a/t.b;h.lots.forEach(l=>{l.q*=f;l.c/=f;l.s/=f})}
+        else{const n=Math.floor(h.lots.reduce((x,l)=>x+l.q,0)*t.a/t.b+1e-8);if(n)h.lots.push({q:n,c:0,s:0,d:t.date})}
       }
       continue;
     }
     const br=t.br||'Unassigned',h=s[br+'|'+t.sym]||(s[br+'|'+t.sym]={sym:t.sym,br,lots:[],real:0});
-    if(t.type==='BUY'){h.lots.push({q:t.qty,c:t.price+t.charges/t.qty});continue}
+    if(t.type==='BUY'){h.lots.push({q:t.qty,c:t.price+t.charges/t.qty,s:stt(t)/t.qty,d:t.date});continue}
     let q=t.qty,cost=0;
-    while(q>1e-8&&h.lots.length){const l=h.lots[0],n=Math.min(q,l.q);cost+=n*l.c;l.q-=n;q-=n;if(l.q<1e-8)h.lots.shift()}
+    while(q>1e-8&&h.lots.length){const l=h.lots[0],n=Math.min(q,l.q);cost+=n*l.c;
+      // tax gain: STT is not deductible, so it is added back
+      gains.push({sym:t.sym,br,q:n,buy:l.d,sell:t.date,g:n*(t.price-(t.charges-stt(t))/t.qty-(l.c-l.s))});l.q-=n;q-=n;if(l.q<1e-8)h.lots.shift()}
     if(q>1e-8)bad=t.sym;
     h.real+=(t.qty-q)*t.price-t.charges-cost;
   }
-  return{s,bad};
+  return{s,bad,gains};
+}
+const stt=t=>Math.min(t.charges,t.qty*t.price*fees().tax.stt/100);
+const term=x=>x.buy===x.sell?'Intraday':x.sell>(+x.buy.slice(0,4)+1)+x.buy.slice(4)?'Long':'Short';
+const fy=d=>{const y=+d.slice(0,4)-(+d.slice(5,7)<4?1:0);return y+'-'+String(y+1).slice(2)};
+let year='';
+function report(){
+  const{gains}=calc(data.trades),years=[...new Set(gains.map(x=>fy(x.sell)))].sort().reverse();
+  if(!years.includes(year))year=years[0]||'';
+  $('#fy').innerHTML=years.map(y=>`<option value="${y}"${y===year?' selected':''}>FY ${y}</option>`).join('');
+  const list=gains.filter(x=>fy(x.sell)===year),sum={};
+  for(const x of list)for(const b of[x.br,'Total']){const o=sum[b]||(sum[b]={Short:0,Long:0,Intraday:0});o[term(x)]+=x.g}
+  $('#summary').innerHTML='<tr><th>Broker<th>Short-term<th>Long-term<th>Intraday</tr>'+(Object.entries(sum).sort(([a],[b])=>(a==='Total')-(b==='Total')).map(([b,o])=>`<tr><td>${b}</td><td>${pl(o.Short)}</td><td>${pl(o.Long)}</td><td>${pl(o.Intraday)}</td></tr>`).join('')||'<tr><td colspan="4">No sells yet.</td></tr>');
+  $('#lots').innerHTML='<tr><th>Stock<th>Broker<th>Qty<th>Bought<th>Sold<th>Term<th>Gain</tr>'+list.map(x=>`<tr><td>${esc(x.sym)}</td><td>${x.br}</td><td>${+x.q.toFixed(4)}</td><td>${x.buy}${x.buy<'2018-02-01'?' *':''}</td><td>${x.sell}</td><td>${term(x)}</td><td>${pl(x.g)}</td></tr>`).join('');
 }
 const BROKERS=['Groww','Shree Varahi'];
 const DEF={'Groww':{pct:.1,max:20,min:5,dp:20},'Shree Varahi':{pct:.35,max:17,min:0,dp:15},tax:{stt:.1,exch:.00297,sebi:.0001,stamp:.015,gst:18}};
@@ -91,6 +109,7 @@ function render(){
   $('#holdings').innerHTML='<tr><th>Stock<th>Broker<th>Qty<th>Avg cost<th>Current price<th>Unrealised<th>Realised</tr>'+(rows||'<tr><td colspan="7">Add your first buy in the Trades tab.</td></tr>');
   $('#trades').innerHTML='<tr><th>Date<th>Stock<th>Broker<th>Type<th>Qty<th>Price<th>Charges<th></tr>'+live(src).reverse().map(t=>`<tr><td>${t.date}</td><td>${esc(t.sym)}<br><small>${esc(nameOf(t.sym))}</small></td><td>${t.a?'All':t.br||'Unassigned'}</td><td>${t.type}</td><td>${t.a?t.a+':'+t.b:t.qty}</td><td>${t.a?'-':money(t.price)}</td><td>${t.a?'-':money(t.charges)}</td><td>${t.a?'':`<button data-edit="${t.id}">Edit</button> `}<button data-del="${t.id}">Delete</button></td></tr>`).join('');
   charts(s,src);
+  report();
 }
 function bars(el,list,fmt){
   const max=Math.max(1,...list.map(x=>Math.abs(x[1])));
@@ -172,6 +191,7 @@ tf.oninput=e=>{
   if(n==='charges')typed=el.charges.value!=='';
   else if(!typed&&(!editing||['br','type','qty','price'].includes(n)))el.charges.value=charge({id:editing,br:el.br.value,type:el.type.value,qty:+el.qty.value,price:+el.price.value,sym:el.sym.value.toUpperCase(),date:el.date.value})||'';
 };
+$('#fy').onchange=e=>{year=e.target.value;report()};
 $('#view').onchange=e=>{view=e.target.value;render()};
 function feeForm(){
   $('#feeform').innerHTML=Object.entries(fees()).map(([g,o])=>Object.entries(o).map(([k,v])=>`<label>${g==='tax'?'':g+' '}${{pct:'brokerage %',max:'max ₹',min:'min ₹',dp:'DP ₹',stt:'STT %',exch:'Exchange %',sebi:'SEBI %',stamp:'Stamp duty % (buy)',gst:'GST %'}[k]}<br><input type="number" step="any" min="0" required name="${g}|${k}" value="${v}"></label>`).join('')).join('')+'<button>Save charges</button>';
@@ -205,6 +225,31 @@ $('#logout').onclick=()=>{
   cfg={};localStorage.removeItem('data');localStorage.removeItem('cfg');location.reload();
 };
 gate();
+async function api(body){
+  const r=await(await fetch(API_URL,{method:'POST',body:JSON.stringify(body)})).json();
+  if(r.error)throw Error(r.error);return r;
+}
+const me=(action,extra={})=>api({...extra,user:cfg.user,token:cfg.token,action});
+async function loadAccount(){
+  try{
+    const r=await me('me');if(!('admin' in r))throw Error('The Google script is not updated');
+    $('#mail').elements.email.value=r.email;$('#admin').hidden=!r.admin;
+    $('#users').innerHTML=r.users.sort().map(u=>`<tr><td>${u}</td><td>${u===cfg.user?'You':`<button data-reset="${u}">Reset password</button> <button data-remove="${u}">Delete</button>`}</td></tr>`).join('');
+  }catch(e){alert(e.message)}
+}
+async function run(task,done){try{await task();alert(done)}catch(e){alert(e.message)}}
+function onForm(id,handler){$(id).onsubmit=e=>{e.preventDefault();const form=e.target;handler(Object.fromEntries(new FormData(form)),form)}}
+onForm('#forgot',f=>run(()=>api({action:'forgot',user:f.user.trim()}),'If that account has a recovery email, a code has been sent to it.'));
+onForm('#reset',(f,form)=>run(async()=>{await api({...f,user:f.user.trim(),action:'reset'});form.reset()},'Password changed. Log in now.'));
+onForm('#pass',(f,form)=>run(async()=>{const r=await me('password',f);cfg.token=r.token;store();form.reset()},'Password changed.'));
+onForm('#mail',(f,form)=>run(async()=>{await me('email',f);form.elements.current.value=''},'Email saved.'));
+onForm('#adduser',(f,form)=>run(async()=>{await me('addUser',f);form.reset();loadAccount()},'User added.'));
+document.addEventListener('click',e=>{
+  const{reset,remove,tab}=e.target.dataset;
+  if(tab==='sync')loadAccount();
+  if(reset){const p=prompt('New password for '+reset);if(p)run(()=>me('resetUser',{name:reset,newPassword:p}),'Password reset.')}
+  if(remove&&confirm('Delete '+remove+' and move their data to Drive trash?'))run(async()=>{await me('deleteUser',{name:remove});loadAccount()},'User deleted.');
+});
 $('nav').onclick=e=>{const t=e.target.dataset.tab;if(!t)return;for(const b of $('nav').children){b.classList.toggle('on',b===e.target);$('#'+b.dataset.tab).hidden=b!==e.target}};
 render();sync();setInterval(()=>document.hidden||busy||sync(),5000);
 addEventListener('online',sync);document.addEventListener('visibilitychange',()=>document.hidden||sync());
