@@ -17,8 +17,9 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 .bar{display:grid;grid-template-columns:90px 1fr 120px;gap:8px;align-items:center;margin:8px 0}.bar i{display:block;height:14px;border-radius:4px;background:currentColor}.bar span:last-child{text-align:right}
 svg{width:100%;height:160px;color:var(--accent)}
 #hits button{display:block;width:100%;text-align:left}label{font-size:13px}label input{width:100%;box-sizing:border-box}
+body.out section,body.out nav,body:not(.out) #gate{display:none}
 </style></head><body>
-<h1>Stock Ledger</h1><p id="status">Not connected</p><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
+<h1>Stock Ledger</h1><p id="status"></p><div id="gate"><h2>Log in</h2><form id="login"><input name="user" placeholder="Username" required autocapitalize="none" autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button>Log in</button></form></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
 <h2>Add a trade</h2>
 <form id="trade"><input name="date" type="date" required><select name="br" required><option value="">Broker</option><option>Groww</option><option>Shree Varahi</option></select>
 <input name="sym" placeholder="Search symbol or company" required autocomplete="off"><input name="name" placeholder="Stock name">
@@ -32,9 +33,9 @@ svg{width:100%;height:160px;color:var(--accent)}
 <select name="type"><option>BONUS</option><option>SPLIT</option></select>
 <input name="a" type="number" min="1" step="1" placeholder="First number" required><input name="b" type="number" min="1" step="1" placeholder="Second number" required><button>Save</button></form>
 <h2>Trades</h2><div class="wrap"><table id="trades"></table></div>
-</section><section id="settings" hidden><h2>Brokerage and taxes (delivery)</h2><p>Brokerage is the percentage of trade value, limited by the minimum and maximum. DP is per stock per day on sells, before GST.</p><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><button data-move="Groww">Groww</button> <button data-move="Shree Varahi">Shree Varahi</button></section><section id="sync" hidden><h2>Sync settings</h2>
-<form id="setup"><input name="url" type="url" placeholder="Apps Script URL" required><input name="key" type="password" placeholder="Secret key" required><button>Connect</button></form>
-</section><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="settings">Settings</button><button data-tab="sync">Sync</button></nav>
+</section><section id="settings" hidden><h2>Brokerage and taxes (delivery)</h2><p>Brokerage is the percentage of trade value, limited by the minimum and maximum. DP is per stock per day on sells, before GST.</p><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><button data-move="Groww">Groww</button> <button data-move="Shree Varahi">Shree Varahi</button></section><section id="sync" hidden><h2>Account</h2><p id="who"></p><button id="logout">Log out</button>
+</section><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="settings">Settings</button><button data-tab="sync">Account</button></nav>
+<script src="config.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
@@ -118,9 +119,10 @@ function merge(remote){
   for(const k of['trades','prices'])for(const[id,v]of Object.entries(remote[k]||{}))if(!data[k][id]||v.u>data[k][id].u)data[k][id]=v;
 }
 async function sync(){
-  if(!cfg.url)return;if(busy){again=true;return}busy=true;
+  if(!cfg.token)return;if(busy){again=true;return}busy=true;
   try{
-    const r=await(await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:cfg.key,data})})).json();
+    const r=await(await fetch(API_URL,{method:'POST',body:JSON.stringify({user:cfg.user,token:cfg.token,data})})).json();
+    if(r.error==='Please log in again'){delete cfg.token;store();gate()}
     if(r.error)throw Error(r.error);
     const before=JSON.stringify(data);merge(r.data);if(JSON.stringify(data)!==before){save();render()}$('#status').textContent='Synced at '+new Date().toLocaleTimeString();
   }catch(e){$('#status').textContent='Saved on this device, not synced: '+e.message}
@@ -176,10 +178,26 @@ document.addEventListener('click',e=>{
   if(tab==='settings')feeForm();
   if(move&&confirm('Move all unassigned trades to '+move+'?')){Object.values(data.trades).forEach(t=>{if(!t.br&&!t.a){t.br=move;t.u=Date.now()}});commit()}
 });
-$('#setup').onsubmit=e=>{e.preventDefault();cfg=Object.fromEntries(new FormData(e.target));localStorage.setItem('cfg',JSON.stringify(cfg));sync()};
-$('#setup').url.value=cfg.url||'';$('#setup').key.value=cfg.key||'';
+const store=()=>localStorage.setItem('cfg',JSON.stringify(cfg));
+function gate(){document.body.classList.toggle('out',!cfg.token);$('#who').textContent=cfg.token?'Logged in as '+cfg.user:''}
+$('#login').onsubmit=async e=>{
+  e.preventDefault();const form=e.target,user=form.elements.user.value.trim().toLowerCase();
+  $('#status').textContent='Logging in...';
+  try{
+    const r=await(await fetch(API_URL,{method:'POST',body:JSON.stringify({user,password:form.elements.password.value})})).json();
+    if(r.error)throw Error(r.error);
+    if(!r.token)throw Error('The Google script is not updated');
+    if(cfg.user!==user){data={trades:{},prices:{}};save()}
+    cfg={user,token:r.token};store();form.reset();gate();render();sync();
+  }catch(err){$('#status').textContent='Login failed: '+err.message}
+};
+$('#logout').onclick=()=>{
+  if(!confirm('Log out? Changes not yet synced will be lost.'))return;
+  cfg={};localStorage.removeItem('data');localStorage.removeItem('cfg');location.reload();
+};
+gate();
 $('nav').onclick=e=>{const t=e.target.dataset.tab;if(!t)return;for(const b of $('nav').children){b.classList.toggle('on',b===e.target);$('#'+b.dataset.tab).hidden=b!==e.target}};
-render();sync();setInterval(()=>document.hidden||busy||sync(),3000);
+render();sync();setInterval(()=>document.hidden||busy||sync(),5000);
 addEventListener('online',sync);document.addEventListener('visibilitychange',()=>document.hidden||sync());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
