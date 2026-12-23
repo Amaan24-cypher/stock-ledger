@@ -10,10 +10,10 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 21}
       - run: |
-          mkdir www && cp index.html manifest.json icon.svg sw.js www/
+          mkdir www && cp index.html config.js manifest.json icon.svg sw.js www/
           npm init -y
           npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-          URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+          URL="https://tradeview.soporenetwork.com/"
           echo "{\"appId\":\"com.example.stockledger\",\"appName\":\"Stock Ledger\",\"webDir\":\"www\",\"server\":{\"url\":\"$URL\"}}" > capacitor.config.json
           npx cap add android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
