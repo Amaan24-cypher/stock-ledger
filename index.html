@@ -1,0 +1,119 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stock Ledger</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#14282b;--line:#d5e0de;--accent:#0b6e69;--up:#137a3f;--down:#b3261e;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c1e;--card:#172a2d;--ink:#e5efed;--line:#2d4548;--accent:#4cc3b8;--up:#5fd08b;--down:#ff8a80}}
+body{margin:0 auto;max-width:960px;padding:16px 16px 80px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+h1{margin:0}h2{font-size:17px;margin:24px 0 8px}#status{margin:4px 0 16px;opacity:.7}
+input,select,button{font:inherit;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:0}
+button{cursor:pointer}form button{background:var(--accent);color:var(--bg);border:0;font-weight:600}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:10px;background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;max-width:200px}nav .on{background:var(--accent);color:var(--bg)}
+.wrap,.box{overflow-x:auto;background:var(--card);border-radius:10px}.box{padding:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.up{color:var(--up)}.down{color:var(--down)}
+#totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}#totals div{background:var(--card);padding:12px;border-radius:10px}#totals b{display:block;font-size:21px}
+.bar{display:grid;grid-template-columns:90px 1fr 120px;gap:8px;align-items:center;margin:8px 0}.bar i{display:block;height:14px;border-radius:4px;background:currentColor}.bar span:last-child{text-align:right}
+svg{width:100%;height:160px;color:var(--accent)}
+</style></head><body>
+<h1>Stock Ledger</h1><p id="status">Not connected</p><section id="home"><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
+<h2>Add a trade</h2>
+<form id="trade"><input name="date" type="date" required><input name="sym" placeholder="Symbol (INFY)" required pattern="[A-Za-z0-9&.\-]+">
+<select name="type"><option>BUY</option><option>SELL</option></select>
+<input name="qty" type="number" step="any" min="0.0001" placeholder="Quantity" required>
+<input name="price" type="number" step="any" min="0" placeholder="Price ₹" required>
+<input name="charges" type="number" step="any" min="0" placeholder="Charges ₹"><button>Save trade</button></form>
+<h2>Trades</h2><div class="wrap"><table id="trades"></table></div>
+</section><section id="sync" hidden><h2>Sync settings</h2>
+<form id="setup"><input name="url" type="url" placeholder="Apps Script URL" required><input name="key" type="password" placeholder="Secret key" required><button>Connect</button></form>
+</section><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="sync">Sync</button></nav>
+<script>
+const $=s=>document.querySelector(s);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
+let data=load('data',{trades:{},prices:{}}),cfg=load('cfg',{}),busy=false,again=false;
+const save=()=>localStorage.setItem('data',JSON.stringify(data));
+const money=n=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2});
+const pl=n=>`<span class="${n<0?'down':'up'}">${money(n)}</span>`;
+const live=t=>Object.values(t).filter(x=>!x.del).sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type)||a.u-b.u);
+// FIFO: sells consume the oldest buy lots first
+function calc(trades){
+  const s={};let bad=null;
+  for(const t of live(trades)){
+    const h=s[t.sym]||(s[t.sym]={lots:[],real:0});
+    if(t.type==='BUY'){h.lots.push({q:t.qty,c:t.price+t.charges/t.qty});continue}
+    let q=t.qty,cost=0;
+    while(q>1e-8&&h.lots.length){const l=h.lots[0],n=Math.min(q,l.q);cost+=n*l.c;l.q-=n;q-=n;if(l.q<1e-8)h.lots.shift()}
+    if(q>1e-8)bad=t.sym;
+    h.real+=(t.qty-q)*t.price-t.charges-cost;
+  }
+  return{s,bad};
+}
+function render(){
+  const{s,bad}=calc(data.trades);let inv=0,real=0,unreal=0,rows='';
+  for(const[sym,h]of Object.entries(s).sort()){
+    const q=h.lots.reduce((a,l)=>a+l.q,0),c=h.lots.reduce((a,l)=>a+l.q*l.c,0),p=data.prices[sym]?.p;
+    const u=q&&p!=null?q*p-c:0;inv+=c;real+=h.real;unreal+=u;
+    rows+=`<tr><td>${sym}</td><td>${+q.toFixed(4)}</td><td>${q?money(c/q):'-'}</td><td><button data-price="${sym}">${p!=null?money(p):'Set price'}</button></td><td>${q&&p!=null?pl(u):'-'}</td><td>${pl(h.real)}</td></tr>`;
+  }
+  $('#totals').innerHTML=`<div>Invested<b>${money(inv)}</b></div><div>Unrealised P&L<b>${pl(unreal)}</b></div><div>Realised P&L<b>${pl(real)}</b></div>`+(bad?`<p class="down">${bad} has more sold than bought. Check its trades.</p>`:'');
+  $('#holdings').innerHTML='<tr><th>Stock<th>Qty<th>Avg cost<th>Current price<th>Unrealised<th>Realised</tr>'+(rows||'<tr><td colspan="6">Add your first buy above.</td></tr>');
+  $('#trades').innerHTML='<tr><th>Date<th>Stock<th>Type<th>Qty<th>Price<th>Charges<th></tr>'+live(data.trades).reverse().map(t=>`<tr><td>${t.date}</td><td>${t.sym}</td><td>${t.type}</td><td>${t.qty}</td><td>${money(t.price)}</td><td>${money(t.charges)}</td><td><button data-del="${t.id}">Delete</button></td></tr>`).join('');
+  charts(s);
+}
+function bars(el,list,fmt){
+  const max=Math.max(1,...list.map(x=>Math.abs(x[1])));
+  $(el).innerHTML=list.sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="bar"><span>${n}</span><span class="${v<0?'down':'up'}"><i style="width:${Math.abs(v)/max*100}%"></i></span><span>${fmt(v)}</span></div>`).join('')||'No data yet. Add a trade in the Trades tab.';
+}
+function charts(s){
+  const val=[],gain=[];let total=0,cost=0;
+  for(const[n,h]of Object.entries(s)){
+    let q=0,c=0;h.lots.forEach(l=>{q+=l.q;c+=l.q*l.c});
+    const v=q*(data.prices[n]?.p??(q?c/q:0));
+    if(q){val.push([n,v]);total+=v;cost+=c}
+    gain.push([n,h.real+v-c]);
+  }
+  bars('#alloc',val,v=>`${money(v)} (${(v/total*100||0).toFixed(1)}%)`);
+  bars('#plc',gain,pl);
+  $('#totals').insertAdjacentHTML('afterbegin',`<div>Current value<b>${money(total)}</b>${cost?((total-cost)/cost*100).toFixed(2)+'% on invested':''}</div>`);
+  const all=live(data.trades),pts=[...new Set(all.map(t=>t.date))].map(d=>[d,Object.values(calc(all.filter(t=>t.date<=d)).s).reduce((a,h)=>a+h.lots.reduce((b,l)=>b+l.q*l.c,0),0)]);
+  if(pts.length<2){$('#trend').textContent='Appears after trades on two different dates.';return}
+  const t0=Date.parse(pts[0][0]),span=Date.parse(pts.at(-1)[0])-t0,max=Math.max(1,...pts.map(p=>p[1]));
+  const line=pts.map(p=>`${(Date.parse(p[0])-t0)/span*600},${150-p[1]/max*140}`).join(' ');
+  $('#trend').innerHTML=`<div>Peak ${money(max)}</div><svg viewBox="0 0 600 160" preserveAspectRatio="none"><polyline points="${line}" fill="none" stroke="currentColor" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><div>${pts[0][0]} to ${pts.at(-1)[0]}</div>`;
+}
+function merge(remote){
+  for(const k of['trades','prices'])for(const[id,v]of Object.entries(remote[k]||{}))if(!data[k][id]||v.u>data[k][id].u)data[k][id]=v;
+}
+async function sync(){
+  if(!cfg.url)return;if(busy){again=true;return}busy=true;
+  try{
+    const r=await(await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:cfg.key,data})})).json();
+    if(r.error)throw Error(r.error);
+    merge(r.data);save();render();$('#status').textContent='Synced at '+new Date().toLocaleTimeString();
+  }catch(e){$('#status').textContent='Saved on this device, not synced: '+e.message}
+  busy=false;if(again){again=false;sync()}
+}
+const commit=()=>{save();render();sync()};
+$('#trade').onsubmit=e=>{
+  e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const t={id,date:f.date,sym:f.sym.toUpperCase(),type:f.type,qty:+f.qty,price:+f.price,charges:+f.charges||0,u:Date.now()};
+  if(calc({...data.trades,[id]:t}).bad)return alert('You cannot sell more than you held on that date.');
+  data.trades[id]=t;e.target.reset();commit();
+};
+document.onclick=e=>{
+  const{del,price}=e.target.dataset;
+  if(del&&confirm('Delete this trade?')){
+    const t={...data.trades[del],del:true,u:Date.now()};
+    if(calc({...data.trades,[del]:t}).bad)return alert('Delete the related sell first.');
+    data.trades[del]=t;commit();
+  }
+  if(price){const v=prompt('Current price of '+price);if(v&&+v>=0){data.prices[price]={p:+v,u:Date.now()};commit()}}
+};
+$('#setup').onsubmit=e=>{e.preventDefault();cfg=Object.fromEntries(new FormData(e.target));localStorage.setItem('cfg',JSON.stringify(cfg));sync()};
+$('#setup').url.value=cfg.url||'';$('#setup').key.value=cfg.key||'';
+$('nav').onclick=e=>{const t=e.target.dataset.tab;if(!t)return;for(const b of $('nav').children){b.classList.toggle('on',b===e.target);$('#'+b.dataset.tab).hidden=b!==e.target}};
+render();sync();setInterval(()=>document.hidden||sync(),30000);
+addEventListener('online',sync);document.addEventListener('visibilitychange',()=>document.hidden||sync());
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
