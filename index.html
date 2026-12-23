@@ -1,25 +1,29 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stock Ledger</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
 <style>
-:root{--bg:#f3f6f5;--card:#fff;--ink:#14282b;--line:#d5e0de;--accent:#0b6e69;--up:#137a3f;--down:#b3261e;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1c1e;--card:#172a2d;--ink:#e5efed;--line:#2d4548;--accent:#4cc3b8;--up:#5fd08b;--down:#ff8a80}}
-body{margin:0 auto;max-width:960px;padding:16px 16px 80px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
-h1{margin:0}h2{font-size:17px;margin:24px 0 8px}#status{margin:4px 0 16px;opacity:.7}
-input,select,button{font:inherit;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:0}
-button{cursor:pointer}form button{background:var(--accent);color:var(--bg);border:0;font-weight:600}
-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:10px;background:var(--card);border-top:1px solid var(--line)}
-nav button{padding:11px 2px;flex:1;max-width:200px}nav .on{background:var(--accent);color:var(--bg)}
-.wrap,.box{overflow-x:auto;background:var(--card);border-radius:10px}.box{padding:12px}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}
-.up{color:var(--up)}.down{color:var(--down)}
-#totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}#totals div{background:var(--card);padding:12px;border-radius:10px}#totals b{display:block;font-size:21px}
-.bar{display:grid;grid-template-columns:90px 1fr 120px;gap:8px;align-items:center;margin:8px 0}.bar i{display:block;height:14px;border-radius:4px;background:currentColor}.bar span:last-child{text-align:right}
-svg{width:100%;height:160px;color:var(--accent)}
-#hits button{display:block;width:100%;text-align:left}label{font-size:13px}label input{width:100%;box-sizing:border-box}
+:root{--bg:#eef2fb;--card:#fff;--ink:#17203a;--line:#d9def0;--accent:#5b4bdb;--a2:#0ea5a4;--up:#12804a;--down:#c2293a;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1224;--card:#191f38;--ink:#e8ebfa;--line:#2e3659;--accent:#8b7cff;--a2:#2dd4bf;--up:#4ade80;--down:#ff8b94}}
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:960px;padding:16px 16px 90px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+h1{margin:0;padding:20px;border-radius:18px;color:#fff;background:linear-gradient(120deg,#4c3bcf,#0f8a89)}h2{font-size:17px;margin:24px 0 10px}#status{opacity:.7}
+input,select,button{font:inherit;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-width:0}
+input:focus,select:focus{outline:2px solid var(--accent)}button{cursor:pointer}
+form button,nav .on{background:linear-gradient(120deg,#5b4bdb,#0f8a89);color:#fff;border:0;font-weight:600}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#gate{max-width:360px;margin:24px auto;padding:24px;background:var(--card);border-radius:20px;box-shadow:0 12px 40px #0002}#gate form{grid-template-columns:1fr}.link{background:none;border:0;color:var(--accent);width:100%;margin-top:8px}
 body.out section,body.out nav,body:not(.out) #gate{display:none}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:6px;padding:10px;background:var(--card);box-shadow:0 -4px 20px #0002}nav button{flex:1;max-width:180px;padding:11px 2px}
+.wrap,.box,#totals div{background:var(--card);border-radius:16px;box-shadow:0 4px 18px #0000000f}.wrap,.box{overflow-x:auto}.box{padding:16px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:11px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.up{color:var(--up)}.down{color:var(--down)}
+#totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}#totals div{padding:14px;border-top:4px solid var(--accent)}#totals div:nth-child(even){border-color:var(--a2)}#totals b{display:block;font-size:22px}
+.bar{display:grid;grid-template-columns:90px 1fr 120px;gap:8px;align-items:center;margin:10px 0}.bar i{display:block;height:14px;border-radius:8px;background:currentColor;animation:grow .7s}.bar span:last-child{text-align:right}
+.pie{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:center}.ring{width:180px;height:180px;border-radius:50%;mask:radial-gradient(transparent 55%,#000 56%)}.pie p{margin:6px 0}.pie i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px}
+svg{width:100%;height:160px;color:var(--accent)}#hits button{display:block;width:100%;text-align:left}label{font-size:13px}label input:not([type=checkbox]){width:100%;box-sizing:border-box}
+section{animation:fade .4s}@keyframes fade{from{opacity:0;transform:translateY(8px)}}@keyframes grow{from{width:0}}@media(prefers-reduced-motion){*{animation:none!important}}
 </style></head><body>
-<h1>Stock Ledger</h1><p id="status"></p><div id="gate"><h2>Log in</h2><form id="login"><input name="user" placeholder="Username" required autocapitalize="none" autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button>Log in</button></form><h2>Forgot password?</h2><form id="forgot"><input name="user" placeholder="Username" required><button>Email me a code</button></form><form id="reset"><input name="user" placeholder="Username" required><input name="code" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
+<h1>Stock Ledger</h1><p id="status"></p><div id="gate"><div id="signin"><h2>Welcome back</h2><form id="login"><input name="user" placeholder="Username" required autocapitalize="none" autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button>Log in</button></form><button class="link" id="lost">Forgot password?</button></div>
+<div id="recover" hidden><h2>Reset password</h2><form id="forgot"><input name="user" placeholder="Username" required autocapitalize="none"><button>Email me a code</button></form><form id="reset" hidden><input name="user" type="hidden"><p id="timer"></p><input name="code" inputmode="numeric" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form><button class="link" id="back">Back to log in</button></div></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
 <h2>Add a trade</h2>
 <form id="trade"><input name="date" type="date" required><select name="br" required><option value="">Broker</option><option>Groww</option><option>Shree Varahi</option></select>
 <input name="sym" placeholder="Search symbol or company" required autocomplete="off"><input name="name" placeholder="Stock name">
@@ -33,7 +37,7 @@ body.out section,body.out nav,body:not(.out) #gate{display:none}
 <select name="type"><option>BONUS</option><option>SPLIT</option></select>
 <input name="a" type="number" min="1" step="1" placeholder="First number" required><input name="b" type="number" min="1" step="1" placeholder="Second number" required><button>Save</button></form>
 <h2>Trades</h2><div class="wrap"><table id="trades"></table></div>
-</section><section id="tax" hidden><h2>Capital gains</h2><select id="fy"></select><div class="wrap"><table id="summary"></table></div><h2>Sold lots</h2><div class="wrap"><table id="lots"></table></div><p>For reference only. STT is estimated and added back. * Bought before February 2018: grandfathering is not applied.</p></section><section id="settings" hidden><h2>Brokerage and taxes (delivery)</h2><p>Brokerage is the percentage of trade value, limited by the minimum and maximum. DP is per stock per day on sells, before GST.</p><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><button data-move="Groww">Groww</button> <button data-move="Shree Varahi">Shree Varahi</button></section><section id="sync" hidden><h2>Account</h2><p id="who"></p><button id="logout">Log out</button>
+</section><section id="tax" hidden><h2>Capital gains</h2><select id="fy"></select><div class="wrap"><table id="summary"></table></div><h2>Sold lots</h2><div class="wrap"><table id="lots"></table></div><p>For reference only. STT is estimated and added back. * Bought before February 2018: grandfathering is not applied.</p></section><section id="settings" hidden><h2>Brokerage and taxes (delivery)</h2><p>Brokerage is the percentage of trade value, limited by the minimum and maximum. DP is per stock per day on sells, before GST.</p><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><button data-move="Groww">Groww</button> <button data-move="Shree Varahi">Shree Varahi</button></section><section id="sync" hidden><h2>Account</h2><p id="who"></p><button id="logout">Log out</button> <label><input type="checkbox" id="auto"> Log out after 5 minutes without activity</label>
 <h2>Change password</h2><form id="pass"><input name="old" type="password" placeholder="Current password" required><input name="next" type="password" minlength="8" placeholder="New password" required><button>Change password</button></form>
 <h2>Recovery email</h2><form id="mail"><input name="email" type="email" placeholder="Email" required><input name="current" type="password" placeholder="Current password" required><button>Save email</button></form>
 <div id="admin" hidden><h2>Add user</h2><form id="adduser"><input name="name" placeholder="Username" required><input name="email" type="email" placeholder="Email (for reset)"><input name="newPassword" minlength="8" placeholder="Password" required><button>Add user</button></form><h2>Users</h2><div class="wrap"><table id="users"></table></div></div>
@@ -115,6 +119,11 @@ function bars(el,list,fmt){
   const max=Math.max(1,...list.map(x=>Math.abs(x[1])));
   $(el).innerHTML=list.sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="bar"><span>${n}</span><span class="${v<0?'down':'up'}"><i style="width:${Math.abs(v)/max*100}%"></i></span><span>${fmt(v)}</span></div>`).join('')||'No data yet. Add a trade in the Trades tab.';
 }
+function donut(el,list,total){
+  const colors=['#5b4bdb','#0ea5a4','#f59e0b','#ec4899','#3b82f6','#84cc16','#ef4444','#a855f7'];let at=0;
+  const parts=list.sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>{const c=colors[i%8],from=at;at+=v/total*100||0;return{n,v,c,stop:`${c} ${from}% ${at}%`}});
+  $(el).innerHTML=parts.length&&total?`<div class="pie"><div class="ring" style="background:conic-gradient(${parts.map(p=>p.stop)})"></div><div>${parts.map(p=>`<p><i style="background:${p.c}"></i>${esc(p.n)}: ${money(p.v)} (${(p.v/total*100).toFixed(1)}%)</p>`).join('')}</div></div>`:'No holdings yet. Add a trade in the Trades tab.';
+}
 function charts(s,src){
   const val=[],gain=[];let total=0,cost=0;
   const by={};
@@ -125,7 +134,7 @@ function charts(s,src){
     if(q){val.push([n,v]);total+=v;cost+=c}
     gain.push([n,h.real+v-c]);
   }
-  bars('#alloc',val,v=>`${money(v)} (${(v/total*100||0).toFixed(1)}%)`);
+  donut('#alloc',val,total);
   bars('#plc',gain,pl);
   $('#totals').insertAdjacentHTML('afterbegin',`<div>Current value<b>${money(total)}</b>${cost?((total-cost)/cost*100).toFixed(2)+'% on invested':''}</div>`);
   const all=live(src),pts=[...new Set(all.map(t=>t.date))].map(d=>[d,Object.values(calc(all.filter(t=>t.date<=d)).s).reduce((a,h)=>a+h.lots.reduce((b,l)=>b+l.q*l.c,0),0)]);
@@ -217,7 +226,7 @@ $('#login').onsubmit=async e=>{
     if(r.error)throw Error(r.error);
     if(!r.token)throw Error('The Google script is not updated');
     if(cfg.user!==user){data={trades:{},prices:{}};save()}
-    cfg={user,token:r.token};store();form.reset();gate();render();sync();
+    cfg={user,token:r.token};store();localStorage.setItem('seen',Date.now());form.reset();gate();render();sync();
   }catch(err){$('#status').textContent='Login failed: '+err.message}
 };
 $('#logout').onclick=()=>{
@@ -239,8 +248,16 @@ async function loadAccount(){
 }
 async function run(task,done){try{await task();alert(done)}catch(e){alert(e.message)}}
 function onForm(id,handler){$(id).onsubmit=e=>{e.preventDefault();const form=e.target;handler(Object.fromEntries(new FormData(form)),form)}}
-onForm('#forgot',f=>run(()=>api({action:'forgot',user:f.user.trim()}),'If that account has a recovery email, a code has been sent to it.'));
-onForm('#reset',(f,form)=>run(async()=>{await api({...f,user:f.user.trim(),action:'reset'});form.reset()},'Password changed. Log in now.'));
+let clock;
+function recover(on){clearInterval(clock);$('#signin').hidden=on;$('#recover').hidden=!on;$('#forgot').hidden=false;$('#reset').hidden=true;$('#forgot').reset();$('#reset').reset()}
+$('#lost').onclick=()=>recover(true);$('#back').onclick=()=>recover(false);
+onForm('#forgot',f=>run(async()=>{
+  const user=f.user.trim().toLowerCase();await api({action:'forgot',user});
+  $('#forgot').hidden=true;$('#reset').hidden=false;$('#reset').elements.user.value=user;
+  const end=Date.now()+3e5,tick=()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));$('#timer').textContent=s?`Code expires in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'Code expired. Go back and request a new one.'};
+  clearInterval(clock);clock=setInterval(tick,1000);tick();
+},'If that account has a recovery email, a code has been sent to it.'));
+onForm('#reset',f=>run(async()=>{await api({...f,action:'reset'});recover(false)},'Password changed. Log in now.'));
 onForm('#pass',(f,form)=>run(async()=>{const r=await me('password',f);cfg.token=r.token;store();form.reset()},'Password changed.'));
 onForm('#mail',(f,form)=>run(async()=>{await me('email',f);form.elements.current.value=''},'Email saved.'));
 onForm('#adduser',(f,form)=>run(async()=>{await me('addUser',f);form.reset();loadAccount()},'User added.'));
@@ -251,6 +268,15 @@ document.addEventListener('click',e=>{
   if(remove&&confirm('Delete '+remove+' and move their data to Drive trash?'))run(async()=>{await me('deleteUser',{name:remove});loadAccount()},'User deleted.');
 });
 $('nav').onclick=e=>{const t=e.target.dataset.tab;if(!t)return;for(const b of $('nav').children){b.classList.toggle('on',b===e.target);$('#'+b.dataset.tab).hidden=b!==e.target}};
+const auto=$('#auto');auto.checked=localStorage.getItem('auto')==='1';
+function expire(){
+  if(!auto.checked||!cfg.token||Date.now()-(+localStorage.getItem('seen')||Date.now())<3e5)return;
+  delete cfg.token;store();gate();recover(false);$('#status').textContent='Session expired. Log in again.';
+}
+function active(){expire();if(cfg.token)localStorage.setItem('seen',Date.now())}
+auto.onchange=()=>{localStorage.setItem('auto',auto.checked?'1':'0');localStorage.setItem('seen',Date.now())};
+for(const n of['pointerdown','keydown','input'])addEventListener(n,active,true);
+document.addEventListener('visibilitychange',expire);setInterval(expire,5000);expire();
 render();sync();setInterval(()=>document.hidden||busy||sync(),5000);
 addEventListener('online',sync);document.addEventListener('visibilitychange',()=>document.hidden||sync());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
