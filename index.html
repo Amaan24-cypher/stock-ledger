@@ -221,6 +221,11 @@ document.addEventListener('click',e=>{
 const store=()=>localStorage.setItem('cfg',JSON.stringify(cfg));
 function gate(){document.body.classList.toggle('out',!cfg.token);$('#who').textContent=cfg.token?'Logged in as '+cfg.user:''}
 let pending=null,cap;
+const linked=(new URLSearchParams(location.search).get('u')||'').toLowerCase();
+if(/^[a-z0-9]{2,20}$/.test(linked)){
+  $('#login').elements.user.value=linked;$('#login').elements.password.focus();
+  history.replaceState(null,'',location.pathname);
+}
 const captcha=()=>cap===undefined?'':turnstile.getResponse(cap)||'';
 const resetCaptcha=()=>{if(cap!==undefined)turnstile.reset(cap)};
 if(typeof TURNSTILE_KEY!=='undefined'&&TURNSTILE_KEY){
