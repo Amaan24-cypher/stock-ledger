@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Stock Ledger</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stock Ledger</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
 <style>
 :root{--bg:#f3f6f5;--card:#fff;--ink:#14282b;--line:#d5e0de;--accent:#0b6e69;--up:#137a3f;--down:#b3261e;color-scheme:light dark}
@@ -24,6 +24,11 @@ svg{width:100%;height:160px;color:var(--accent)}
 <input name="qty" type="number" step="any" min="0.0001" placeholder="Quantity" required>
 <input name="price" type="number" step="any" min="0" placeholder="Price ₹" required>
 <input name="charges" type="number" step="any" min="0" placeholder="Charges ₹"><button>Save trade</button></form>
+<h2>Add a split or bonus</h2>
+<p>Bonus 1:1 (one free share for each one held): enter 1 and 1. Split of 1 share into 5: enter 5 and 1. Use the ex-date.</p>
+<form id="action"><input name="date" type="date" required><input name="sym" placeholder="Symbol" required pattern="[A-Za-z0-9&.\-]+">
+<select name="type"><option>BONUS</option><option>SPLIT</option></select>
+<input name="a" type="number" min="1" step="1" placeholder="First number" required><input name="b" type="number" min="1" step="1" placeholder="Second number" required><button>Save</button></form>
 <h2>Trades</h2><div class="wrap"><table id="trades"></table></div>
 </section><section id="sync" hidden><h2>Sync settings</h2>
 <form id="setup"><input name="url" type="url" placeholder="Apps Script URL" required><input name="key" type="password" placeholder="Secret key" required><button>Connect</button></form>
@@ -35,12 +40,15 @@ let data=load('data',{trades:{},prices:{}}),cfg=load('cfg',{}),busy=false,again=
 const save=()=>localStorage.setItem('data',JSON.stringify(data));
 const money=n=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2});
 const pl=n=>`<span class="${n<0?'down':'up'}">${money(n)}</span>`;
-const live=t=>Object.values(t).filter(x=>!x.del).sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type)||a.u-b.u);
+const rank=t=>t.type==='BUY'?1:t.type==='SELL'?2:0;
+const live=t=>Object.values(t).filter(x=>!x.del).sort((a,b)=>a.date.localeCompare(b.date)||rank(a)-rank(b)||a.u-b.u);
 // FIFO: sells consume the oldest buy lots first
 function calc(trades){
   const s={};let bad=null;
   for(const t of live(trades)){
     const h=s[t.sym]||(s[t.sym]={lots:[],real:0});
+    if(t.type==='SPLIT'){const f=t.a/t.b;h.lots.forEach(l=>{l.q*=f;l.c/=f});continue}
+    if(t.type==='BONUS'){const n=Math.floor(h.lots.reduce((x,l)=>x+l.q,0)*t.a/t.b+1e-8);if(n)h.lots.push({q:n,c:0});continue}
     if(t.type==='BUY'){h.lots.push({q:t.qty,c:t.price+t.charges/t.qty});continue}
     let q=t.qty,cost=0;
     while(q>1e-8&&h.lots.length){const l=h.lots[0],n=Math.min(q,l.q);cost+=n*l.c;l.q-=n;q-=n;if(l.q<1e-8)h.lots.shift()}
@@ -58,7 +66,7 @@ function render(){
   }
   $('#totals').innerHTML=`<div>Invested<b>${money(inv)}</b></div><div>Unrealised P&L<b>${pl(unreal)}</b></div><div>Realised P&L<b>${pl(real)}</b></div>`+(bad?`<p class="down">${bad} has more sold than bought. Check its trades.</p>`:'');
   $('#holdings').innerHTML='<tr><th>Stock<th>Qty<th>Avg cost<th>Current price<th>Unrealised<th>Realised</tr>'+(rows||'<tr><td colspan="6">Add your first buy above.</td></tr>');
-  $('#trades').innerHTML='<tr><th>Date<th>Stock<th>Type<th>Qty<th>Price<th>Charges<th></tr>'+live(data.trades).reverse().map(t=>`<tr><td>${t.date}</td><td>${t.sym}</td><td>${t.type}</td><td>${t.qty}</td><td>${money(t.price)}</td><td>${money(t.charges)}</td><td><button data-del="${t.id}">Delete</button></td></tr>`).join('');
+  $('#trades').innerHTML='<tr><th>Date<th>Stock<th>Type<th>Qty<th>Price<th>Charges<th></tr>'+live(data.trades).reverse().map(t=>`<tr><td>${t.date}</td><td>${t.sym}</td><td>${t.type}</td><td>${t.a?t.a+':'+t.b:t.qty}</td><td>${t.a?'-':money(t.price)}</td><td>${t.a?'-':money(t.charges)}</td><td><button data-del="${t.id}">Delete</button></td></tr>`).join('');
   charts(s);
 }
 function bars(el,list,fmt){
@@ -99,6 +107,13 @@ $('#trade').onsubmit=e=>{
   e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   const t={id,date:f.date,sym:f.sym.toUpperCase(),type:f.type,qty:+f.qty,price:+f.price,charges:+f.charges||0,u:Date.now()};
   if(calc({...data.trades,[id]:t}).bad)return alert('You cannot sell more than you held on that date.');
+  data.trades[id]=t;e.target.reset();commit();
+};
+$('#action').onsubmit=e=>{
+  e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const t={id,date:f.date,sym:f.sym.toUpperCase(),type:f.type,a:+f.a,b:+f.b,u:Date.now()};
+  if(!calc(live(data.trades).filter(x=>x.date<t.date)).s[t.sym]?.lots.length)return alert('You did not hold this stock before that date.');
+  if(calc({...data.trades,[id]:t}).bad)return alert('This would leave a sell larger than your holding.');
   data.trades[id]=t;e.target.reset();commit();
 };
 document.onclick=e=>{
