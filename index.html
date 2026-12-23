@@ -16,23 +16,25 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 #totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}#totals div{background:var(--card);padding:12px;border-radius:10px}#totals b{display:block;font-size:21px}
 .bar{display:grid;grid-template-columns:90px 1fr 120px;gap:8px;align-items:center;margin:8px 0}.bar i{display:block;height:14px;border-radius:4px;background:currentColor}.bar span:last-child{text-align:right}
 svg{width:100%;height:160px;color:var(--accent)}
+#hits button{display:block;width:100%;text-align:left}label{font-size:13px}label input{width:100%;box-sizing:border-box}
 </style></head><body>
-<h1>Stock Ledger</h1><p id="status">Not connected</p><section id="home"><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
+<h1>Stock Ledger</h1><p id="status">Not connected</p><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
 <h2>Add a trade</h2>
-<form id="trade"><input name="date" type="date" required><input name="sym" placeholder="Symbol (INFY)" required pattern="[A-Za-z0-9&.\-]+">
+<form id="trade"><input name="date" type="date" required><select name="br" required><option value="">Broker</option><option>Groww</option><option>Shree Varahi</option></select>
+<input name="sym" placeholder="Search symbol or company" required autocomplete="off"><input name="name" placeholder="Stock name">
 <select name="type"><option>BUY</option><option>SELL</option></select>
 <input name="qty" type="number" step="any" min="0.0001" placeholder="Quantity" required>
 <input name="price" type="number" step="any" min="0" placeholder="Price ₹" required>
-<input name="charges" type="number" step="any" min="0" placeholder="Charges ₹"><button>Save trade</button></form>
+<input name="charges" type="number" step="any" min="0" placeholder="Charges ₹"><button>Save trade</button></form><div id="hits"></div>
 <h2>Add a split or bonus</h2>
 <p>Bonus 1:1 (one free share for each one held): enter 1 and 1. Split of 1 share into 5: enter 5 and 1. Use the ex-date.</p>
 <form id="action"><input name="date" type="date" required><input name="sym" placeholder="Symbol" required pattern="[A-Za-z0-9&.\-]+">
 <select name="type"><option>BONUS</option><option>SPLIT</option></select>
 <input name="a" type="number" min="1" step="1" placeholder="First number" required><input name="b" type="number" min="1" step="1" placeholder="Second number" required><button>Save</button></form>
 <h2>Trades</h2><div class="wrap"><table id="trades"></table></div>
-</section><section id="sync" hidden><h2>Sync settings</h2>
+</section><section id="settings" hidden><h2>Brokerage and taxes (delivery)</h2><p>Brokerage is the percentage of trade value, limited by the minimum and maximum. DP is per stock per day on sells, before GST.</p><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><button data-move="Groww">Groww</button> <button data-move="Shree Varahi">Shree Varahi</button></section><section id="sync" hidden><h2>Sync settings</h2>
 <form id="setup"><input name="url" type="url" placeholder="Apps Script URL" required><input name="key" type="password" placeholder="Secret key" required><button>Connect</button></form>
-</section><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="sync">Sync</button></nav>
+</section><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="settings">Settings</button><button data-tab="sync">Sync</button></nav>
 <script>
 const $=s=>document.querySelector(s);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
@@ -42,13 +44,18 @@ const money=n=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2});
 const pl=n=>`<span class="${n<0?'down':'up'}">${money(n)}</span>`;
 const rank=t=>t.type==='BUY'?1:t.type==='SELL'?2:0;
 const live=t=>Object.values(t).filter(x=>!x.del).sort((a,b)=>a.date.localeCompare(b.date)||rank(a)-rank(b)||a.u-b.u);
-// FIFO: sells consume the oldest buy lots first
+// FIFO per broker account; splits and bonus apply to every broker holding the stock
 function calc(trades){
   const s={};let bad=null;
   for(const t of live(trades)){
-    const h=s[t.sym]||(s[t.sym]={lots:[],real:0});
-    if(t.type==='SPLIT'){const f=t.a/t.b;h.lots.forEach(l=>{l.q*=f;l.c/=f});continue}
-    if(t.type==='BONUS'){const n=Math.floor(h.lots.reduce((x,l)=>x+l.q,0)*t.a/t.b+1e-8);if(n)h.lots.push({q:n,c:0});continue}
+    if(t.a){
+      for(const h of Object.values(s).filter(h=>h.sym===t.sym)){
+        if(t.type==='SPLIT'){const f=t.a/t.b;h.lots.forEach(l=>{l.q*=f;l.c/=f})}
+        else{const n=Math.floor(h.lots.reduce((x,l)=>x+l.q,0)*t.a/t.b+1e-8);if(n)h.lots.push({q:n,c:0})}
+      }
+      continue;
+    }
+    const br=t.br||'Unassigned',h=s[br+'|'+t.sym]||(s[br+'|'+t.sym]={sym:t.sym,br,lots:[],real:0});
     if(t.type==='BUY'){h.lots.push({q:t.qty,c:t.price+t.charges/t.qty});continue}
     let q=t.qty,cost=0;
     while(q>1e-8&&h.lots.length){const l=h.lots[0],n=Math.min(q,l.q);cost+=n*l.c;l.q-=n;q-=n;if(l.q<1e-8)h.lots.shift()}
@@ -57,25 +64,42 @@ function calc(trades){
   }
   return{s,bad};
 }
+const BROKERS=['Groww','Shree Varahi'];
+const DEF={'Groww':{pct:.1,max:20,min:5,dp:20},'Shree Varahi':{pct:.35,max:17,min:0,dp:15},tax:{stt:.1,exch:.00297,sebi:.0001,stamp:.015,gst:18}};
+const fees=()=>data.prices._fees?.f||DEF;
+function charge(t){
+  const f=fees(),b=f[t.br],x=f.tax,v=t.qty*t.price;if(!b||!v)return 0;
+  const brok=Math.max(b.min,Math.min(b.max,v*b.pct/100)),exch=v*x.exch/100,sebi=v*x.sebi/100;
+  const again=live(data.trades).some(o=>o.type==='SELL'&&o.br===t.br&&o.sym===t.sym&&o.date===t.date);
+  const dp=t.type==='SELL'&&!again?(t.br==='Groww'&&v<100?3.5:b.dp):0;
+  return +(brok+dp+exch+sebi+(brok+dp+exch+sebi)*x.gst/100+v*x.stt/100+(t.type==='BUY'?v*x.stamp/100:0)).toFixed(2);
+}
+const esc=v=>String(v).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+let names={},view='';
+const nameOf=sym=>names[sym]||live(data.trades).find(t=>t.sym===sym&&t.name)?.name||'';
+fetch('EQUITY_L.csv').then(r=>r.ok?r.text():'').then(c=>{c.split('\n').slice(1).forEach(l=>{const[s,n]=l.split(',');if(n)names[s.trim()]=n.replace(/"/g,'').trim()});render()}).catch(()=>{});
 function render(){
-  const{s,bad}=calc(data.trades);let inv=0,real=0,unreal=0,rows='';
-  for(const[sym,h]of Object.entries(s).sort()){
-    const q=h.lots.reduce((a,l)=>a+l.q,0),c=h.lots.reduce((a,l)=>a+l.q*l.c,0),p=data.prices[sym]?.p;
+  const src=Object.values(data.trades).filter(t=>!view||t.a||(t.br||'Unassigned')===view);
+  const{s,bad}=calc(src);let inv=0,real=0,unreal=0,rows='';
+  for(const h of Object.values(s).sort((a,b)=>a.br.localeCompare(b.br)||a.sym.localeCompare(b.sym))){
+    const q=h.lots.reduce((a,l)=>a+l.q,0),c=h.lots.reduce((a,l)=>a+l.q*l.c,0),p=data.prices[h.sym]?.p;
     const u=q&&p!=null?q*p-c:0;inv+=c;real+=h.real;unreal+=u;
-    rows+=`<tr><td>${sym}</td><td>${+q.toFixed(4)}</td><td>${q?money(c/q):'-'}</td><td><button data-price="${sym}">${p!=null?money(p):'Set price'}</button></td><td>${q&&p!=null?pl(u):'-'}</td><td>${pl(h.real)}</td></tr>`;
+    rows+=`<tr><td>${esc(h.sym)}<br><small>${esc(nameOf(h.sym))}</small></td><td>${h.br}</td><td>${+q.toFixed(4)}</td><td>${q?money(c/q):'-'}</td><td><button data-price="${esc(h.sym)}">${p!=null?money(p):'Set price'}</button></td><td>${q&&p!=null?pl(u):'-'}</td><td>${pl(h.real)}</td></tr>`;
   }
-  $('#totals').innerHTML=`<div>Invested<b>${money(inv)}</b></div><div>Unrealised P&L<b>${pl(unreal)}</b></div><div>Realised P&L<b>${pl(real)}</b></div>`+(bad?`<p class="down">${bad} has more sold than bought. Check its trades.</p>`:'');
-  $('#holdings').innerHTML='<tr><th>Stock<th>Qty<th>Avg cost<th>Current price<th>Unrealised<th>Realised</tr>'+(rows||'<tr><td colspan="6">Add your first buy above.</td></tr>');
-  $('#trades').innerHTML='<tr><th>Date<th>Stock<th>Type<th>Qty<th>Price<th>Charges<th></tr>'+live(data.trades).reverse().map(t=>`<tr><td>${t.date}</td><td>${t.sym}</td><td>${t.type}</td><td>${t.a?t.a+':'+t.b:t.qty}</td><td>${t.a?'-':money(t.price)}</td><td>${t.a?'-':money(t.charges)}</td><td><button data-del="${t.id}">Delete</button></td></tr>`).join('');
-  charts(s);
+  $('#totals').innerHTML=`<div>Invested<b>${money(inv)}</b></div><div>Unrealised P&L<b>${pl(unreal)}</b></div><div>Realised P&L<b>${pl(real)}</b></div>`+(bad?`<p class="down">${esc(bad)} has more sold than bought. Check its trades.</p>`:'');
+  $('#holdings').innerHTML='<tr><th>Stock<th>Broker<th>Qty<th>Avg cost<th>Current price<th>Unrealised<th>Realised</tr>'+(rows||'<tr><td colspan="7">Add your first buy in the Trades tab.</td></tr>');
+  $('#trades').innerHTML='<tr><th>Date<th>Stock<th>Broker<th>Type<th>Qty<th>Price<th>Charges<th></tr>'+live(src).reverse().map(t=>`<tr><td>${t.date}</td><td>${esc(t.sym)}<br><small>${esc(nameOf(t.sym))}</small></td><td>${t.a?'All':t.br||'Unassigned'}</td><td>${t.type}</td><td>${t.a?t.a+':'+t.b:t.qty}</td><td>${t.a?'-':money(t.price)}</td><td>${t.a?'-':money(t.charges)}</td><td><button data-del="${t.id}">Delete</button></td></tr>`).join('');
+  charts(s,src);
 }
 function bars(el,list,fmt){
   const max=Math.max(1,...list.map(x=>Math.abs(x[1])));
   $(el).innerHTML=list.sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="bar"><span>${n}</span><span class="${v<0?'down':'up'}"><i style="width:${Math.abs(v)/max*100}%"></i></span><span>${fmt(v)}</span></div>`).join('')||'No data yet. Add a trade in the Trades tab.';
 }
-function charts(s){
+function charts(s,src){
   const val=[],gain=[];let total=0,cost=0;
-  for(const[n,h]of Object.entries(s)){
+  const by={};
+  for(const h of Object.values(s)){const o=by[h.sym]||(by[h.sym]={lots:[],real:0});o.lots.push(...h.lots);o.real+=h.real}
+  for(const[n,h]of Object.entries(by)){
     let q=0,c=0;h.lots.forEach(l=>{q+=l.q;c+=l.q*l.c});
     const v=q*(data.prices[n]?.p??(q?c/q:0));
     if(q){val.push([n,v]);total+=v;cost+=c}
@@ -84,7 +108,7 @@ function charts(s){
   bars('#alloc',val,v=>`${money(v)} (${(v/total*100||0).toFixed(1)}%)`);
   bars('#plc',gain,pl);
   $('#totals').insertAdjacentHTML('afterbegin',`<div>Current value<b>${money(total)}</b>${cost?((total-cost)/cost*100).toFixed(2)+'% on invested':''}</div>`);
-  const all=live(data.trades),pts=[...new Set(all.map(t=>t.date))].map(d=>[d,Object.values(calc(all.filter(t=>t.date<=d)).s).reduce((a,h)=>a+h.lots.reduce((b,l)=>b+l.q*l.c,0),0)]);
+  const all=live(src),pts=[...new Set(all.map(t=>t.date))].map(d=>[d,Object.values(calc(all.filter(t=>t.date<=d)).s).reduce((a,h)=>a+h.lots.reduce((b,l)=>b+l.q*l.c,0),0)]);
   if(pts.length<2){$('#trend').textContent='Appears after trades on two different dates.';return}
   const t0=Date.parse(pts[0][0]),span=Date.parse(pts.at(-1)[0])-t0,max=Math.max(1,...pts.map(p=>p[1]));
   const line=pts.map(p=>`${(Date.parse(p[0])-t0)/span*600},${150-p[1]/max*140}`).join(' ');
@@ -105,14 +129,16 @@ async function sync(){
 const commit=()=>{save();render();sync()};
 $('#trade').onsubmit=e=>{
   e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  const t={id,date:f.date,sym:f.sym.toUpperCase(),type:f.type,qty:+f.qty,price:+f.price,charges:+f.charges||0,u:Date.now()};
+  const t={id,date:f.date,br:f.br,sym:f.sym.trim().toUpperCase(),name:f.name.trim(),type:f.type,qty:+f.qty,price:+f.price,charges:+f.charges||0,u:Date.now()};
+  if(!/^[A-Z0-9&.\-]+$/.test(t.sym))return alert('Pick a symbol from the list.');
+  if(Object.keys(names).length&&!names[t.sym]&&!confirm(t.sym+' is not in the NSE list. Save anyway?'))return;
   if(calc({...data.trades,[id]:t}).bad)return alert('You cannot sell more than you held on that date.');
-  data.trades[id]=t;e.target.reset();commit();
+  data.trades[id]=t;e.target.reset();typed=false;commit();
 };
 $('#action').onsubmit=e=>{
   e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   const t={id,date:f.date,sym:f.sym.toUpperCase(),type:f.type,a:+f.a,b:+f.b,u:Date.now()};
-  if(!calc(live(data.trades).filter(x=>x.date<t.date)).s[t.sym]?.lots.length)return alert('You did not hold this stock before that date.');
+  if(!Object.values(calc(live(data.trades).filter(x=>x.date<t.date)).s).some(h=>h.sym===t.sym&&h.lots.length))return alert('You did not hold this stock before that date.');
   if(calc({...data.trades,[id]:t}).bad)return alert('This would leave a sell larger than your holding.');
   data.trades[id]=t;e.target.reset();commit();
 };
@@ -125,6 +151,31 @@ document.onclick=e=>{
   }
   if(price){const v=prompt('Current price of '+price);if(v&&+v>=0){data.prices[price]={p:+v,u:Date.now()};commit()}}
 };
+let typed=false;const tf=$('#trade');
+tf.oninput=e=>{
+  const n=e.target.name,el=tf.elements;
+  if(n==='sym'){
+    const q=el.sym.value.trim().toUpperCase();el.name.value=names[q]||'';
+    $('#hits').innerHTML=q?Object.entries(names).filter(([s,m])=>s.startsWith(q)||m.toUpperCase().includes(q)).slice(0,6).map(([s,m])=>`<button type="button" data-pick="${esc(s)}">${esc(s)} - ${esc(m)}</button>`).join(''):'';
+  }
+  if(n==='charges')typed=el.charges.value!=='';
+  else if(!typed)el.charges.value=charge({br:el.br.value,type:el.type.value,qty:+el.qty.value,price:+el.price.value,sym:el.sym.value.toUpperCase(),date:el.date.value})||'';
+};
+$('#view').onchange=e=>{view=e.target.value;render()};
+function feeForm(){
+  $('#feeform').innerHTML=Object.entries(fees()).map(([g,o])=>Object.entries(o).map(([k,v])=>`<label>${g==='tax'?'':g+' '}${{pct:'brokerage %',max:'max ₹',min:'min ₹',dp:'DP ₹',stt:'STT %',exch:'Exchange %',sebi:'SEBI %',stamp:'Stamp duty % (buy)',gst:'GST %'}[k]}<br><input type="number" step="any" min="0" required name="${g}|${k}" value="${v}"></label>`).join('')).join('')+'<button>Save charges</button>';
+}
+$('#feeform').onsubmit=e=>{
+  e.preventDefault();const f=JSON.parse(JSON.stringify(DEF));
+  for(const[n,v]of new FormData(e.target)){const[g,k]=n.split('|');f[g][k]=+v}
+  data.prices._fees={f,u:Date.now()};commit();alert('Charges saved.');
+};
+document.addEventListener('click',e=>{
+  const{pick,move,tab}=e.target.dataset;
+  if(pick){tf.elements.sym.value=pick;tf.elements.name.value=names[pick];$('#hits').innerHTML=''}
+  if(tab==='settings')feeForm();
+  if(move&&confirm('Move all unassigned trades to '+move+'?')){Object.values(data.trades).forEach(t=>{if(!t.br&&!t.a){t.br=move;t.u=Date.now()}});commit()}
+});
 $('#setup').onsubmit=e=>{e.preventDefault();cfg=Object.fromEntries(new FormData(e.target));localStorage.setItem('cfg',JSON.stringify(cfg));sync()};
 $('#setup').url.value=cfg.url||'';$('#setup').key.value=cfg.key||'';
 $('nav').onclick=e=>{const t=e.target.dataset.tab;if(!t)return;for(const b of $('nav').children){b.classList.toggle('on',b===e.target);$('#'+b.dataset.tab).hidden=b!==e.target}};
