@@ -26,7 +26,7 @@ body.out section,body.out nav,body:not(.out) #gate{display:none}
 <select name="type"><option>BUY</option><option>SELL</option></select>
 <input name="qty" type="number" step="any" min="0.0001" placeholder="Quantity" required>
 <input name="price" type="number" step="any" min="0" placeholder="Price ₹" required>
-<input name="charges" type="number" step="any" min="0" placeholder="Charges ₹"><button>Save trade</button></form><div id="hits"></div>
+<input name="charges" type="number" step="any" min="0" placeholder="Charges ₹"><button>Save trade</button><button type="button" id="cancel" hidden>Cancel edit</button></form><div id="hits"></div>
 <h2>Add a split or bonus</h2>
 <p>Bonus 1:1 (one free share for each one held): enter 1 and 1. Split of 1 share into 5: enter 5 and 1. Use the ex-date.</p>
 <form id="action"><input name="date" type="date" required><input name="sym" placeholder="Symbol" required pattern="[A-Za-z0-9&.\-]+">
@@ -71,7 +71,7 @@ const fees=()=>data.prices._fees?.f||DEF;
 function charge(t){
   const f=fees(),b=f[t.br],x=f.tax,v=t.qty*t.price;if(!b||!v)return 0;
   const brok=Math.max(b.min,Math.min(b.max,v*b.pct/100)),exch=v*x.exch/100,sebi=v*x.sebi/100;
-  const again=live(data.trades).some(o=>o.type==='SELL'&&o.br===t.br&&o.sym===t.sym&&o.date===t.date);
+  const again=live(data.trades).some(o=>o.id!==t.id&&o.type==='SELL'&&o.br===t.br&&o.sym===t.sym&&o.date===t.date);
   const dp=t.type==='SELL'&&!again?(t.br==='Groww'&&v<100?3.5:b.dp):0;
   return +(brok+dp+exch+sebi+(brok+dp+exch+sebi)*x.gst/100+v*x.stt/100+(t.type==='BUY'?v*x.stamp/100:0)).toFixed(2);
 }
@@ -89,7 +89,7 @@ function render(){
   }
   $('#totals').innerHTML=`<div>Invested<b>${money(inv)}</b></div><div>Unrealised P&L<b>${pl(unreal)}</b></div><div>Realised P&L<b>${pl(real)}</b></div>`+(bad?`<p class="down">${esc(bad)} has more sold than bought. Check its trades.</p>`:'');
   $('#holdings').innerHTML='<tr><th>Stock<th>Broker<th>Qty<th>Avg cost<th>Current price<th>Unrealised<th>Realised</tr>'+(rows||'<tr><td colspan="7">Add your first buy in the Trades tab.</td></tr>');
-  $('#trades').innerHTML='<tr><th>Date<th>Stock<th>Broker<th>Type<th>Qty<th>Price<th>Charges<th></tr>'+live(src).reverse().map(t=>`<tr><td>${t.date}</td><td>${esc(t.sym)}<br><small>${esc(nameOf(t.sym))}</small></td><td>${t.a?'All':t.br||'Unassigned'}</td><td>${t.type}</td><td>${t.a?t.a+':'+t.b:t.qty}</td><td>${t.a?'-':money(t.price)}</td><td>${t.a?'-':money(t.charges)}</td><td><button data-del="${t.id}">Delete</button></td></tr>`).join('');
+  $('#trades').innerHTML='<tr><th>Date<th>Stock<th>Broker<th>Type<th>Qty<th>Price<th>Charges<th></tr>'+live(src).reverse().map(t=>`<tr><td>${t.date}</td><td>${esc(t.sym)}<br><small>${esc(nameOf(t.sym))}</small></td><td>${t.a?'All':t.br||'Unassigned'}</td><td>${t.type}</td><td>${t.a?t.a+':'+t.b:t.qty}</td><td>${t.a?'-':money(t.price)}</td><td>${t.a?'-':money(t.charges)}</td><td>${t.a?'':`<button data-edit="${t.id}">Edit</button> `}<button data-del="${t.id}">Delete</button></td></tr>`).join('');
   charts(s,src);
 }
 function bars(el,list,fmt){
@@ -130,12 +130,13 @@ async function sync(){
 }
 const commit=()=>{save();render();sync()};
 $('#trade').onsubmit=e=>{
-  e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),id=editing||Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  if(editing&&data.trades[id]?.del){stopEdit();return alert('This trade was deleted on another device.')}
   const t={id,date:f.date,br:f.br,sym:f.sym.trim().toUpperCase(),name:f.name.trim(),type:f.type,qty:+f.qty,price:+f.price,charges:+f.charges||0,u:Date.now()};
   if(!/^[A-Z0-9&.\-]+$/.test(t.sym))return alert('Pick a symbol from the list.');
   if(Object.keys(names).length&&!names[t.sym]&&!confirm(t.sym+' is not in the NSE list. Save anyway?'))return;
   if(calc({...data.trades,[id]:t}).bad)return alert('You cannot sell more than you held on that date.');
-  data.trades[id]=t;e.target.reset();typed=false;commit();
+  data.trades[id]=t;stopEdit();commit();
 };
 $('#action').onsubmit=e=>{
   e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -153,7 +154,15 @@ document.onclick=e=>{
   }
   if(price){const v=prompt('Current price of '+price);if(v&&+v>=0){data.prices[price]={p:+v,u:Date.now()};commit()}}
 };
-let typed=false;const tf=$('#trade');
+let typed=false,editing=null;const tf=$('#trade');
+function stopEdit(){editing=null;typed=false;tf.reset();$('#hits').innerHTML='';$('#trade button').textContent='Save trade';$('#cancel').hidden=true}
+$('#cancel').onclick=stopEdit;
+document.addEventListener('click',e=>{
+  const t=data.trades[e.target.dataset.edit];if(!t)return;
+  stopEdit();editing=t.id;
+  for(const k of['date','br','sym','name','type','qty','price','charges'])tf.elements[k].value=t[k]??'';
+  $('#trade button').textContent='Update trade';$('#cancel').hidden=false;tf.scrollIntoView();
+});
 tf.oninput=e=>{
   const n=e.target.name,el=tf.elements;
   if(n==='sym'){
@@ -161,7 +170,7 @@ tf.oninput=e=>{
     $('#hits').innerHTML=q?Object.entries(names).filter(([s,m])=>s.startsWith(q)||m.toUpperCase().includes(q)).slice(0,6).map(([s,m])=>`<button type="button" data-pick="${esc(s)}">${esc(s)} - ${esc(m)}</button>`).join(''):'';
   }
   if(n==='charges')typed=el.charges.value!=='';
-  else if(!typed)el.charges.value=charge({br:el.br.value,type:el.type.value,qty:+el.qty.value,price:+el.price.value,sym:el.sym.value.toUpperCase(),date:el.date.value})||'';
+  else if(!typed&&(!editing||['br','type','qty','price'].includes(n)))el.charges.value=charge({id:editing,br:el.br.value,type:el.type.value,qty:+el.qty.value,price:+el.price.value,sym:el.sym.value.toUpperCase(),date:el.date.value})||'';
 };
 $('#view').onchange=e=>{view=e.target.value;render()};
 function feeForm(){
