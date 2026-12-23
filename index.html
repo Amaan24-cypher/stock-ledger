@@ -225,7 +225,7 @@ const captcha=()=>cap===undefined?'':turnstile.getResponse(cap)||'';
 const resetCaptcha=()=>{if(cap!==undefined)turnstile.reset(cap)};
 if(typeof TURNSTILE_KEY!=='undefined'&&TURNSTILE_KEY){
   const tag=document.createElement('script');tag.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-  tag.onload=()=>turnstile.ready(()=>cap=turnstile.render('#cap',{sitekey:TURNSTILE_KEY,size:'flexible'}));
+  tag.onload=()=>cap=turnstile.render('#cap',{sitekey:TURNSTILE_KEY,size:'flexible'});
   document.head.appendChild(tag);
 }
 function signIn(user,token){
