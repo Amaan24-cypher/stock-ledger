@@ -24,7 +24,7 @@ section{animation:fade .4s}@keyframes fade{from{opacity:0;transform:translateY(8
 </style></head><body>
 <h1>Stock Ledger</h1><p id="status"></p><div id="gate"><div id="cap"></div><div id="signin"><h2>Welcome back</h2><form id="login"><input name="user" placeholder="Username" required autocapitalize="none" autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button>Log in</button></form><button class="link" id="lost">Forgot password?</button><p><a href="stock-ledger.apk" download>Download Android app</a></p></div>
 <div id="firstpw" hidden><h2>Set up your login</h2><form id="first"><input name="newName" placeholder="New username" autocapitalize="none" autocomplete="username"><input name="next" type="password" minlength="8" placeholder="New password" required autocomplete="new-password"><button>Save and continue</button></form></div>
-<div id="recover" hidden><h2>Reset password</h2><form id="forgot"><input name="user" placeholder="Username" required autocapitalize="none"><button>Email me a code</button></form><form id="reset" hidden><input name="user" type="hidden"><p id="timer"></p><input name="code" inputmode="numeric" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form><button class="link" id="have">I already have a code</button><button class="link" id="back">Back to log in</button></div></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
+<div id="recover" hidden><h2>Reset password</h2><form id="forgot"><input name="user" placeholder="Username" required autocapitalize="none"><button>Email me a code</button></form><form id="reset" hidden><input name="user" type="hidden"><p id="timer"></p><input name="code" inputmode="numeric" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form><button class="link" id="have">I already have a code</button><button class="link" id="back">Back to log in</button></div></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><h2>Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>Profit and loss by stock</h2><div class="box" id="plc"></div><h2>Money invested over time</h2><div class="box" id="trend"></div><div class="box" id="detail" hidden><h2 id="dname"></h2><button data-range="1d">Today</button> <button data-range="1mo">1 month</button> <button data-range="1y">1 year</button> <button id="dclose">Close</button><div id="dbody"></div></div><h2>Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
 <h2>Add a trade</h2>
 <form id="trade"><input name="date" type="date" required><select name="br" required><option value="">Broker</option><option>Groww</option><option>Shree Varahi</option></select>
 <input name="sym" placeholder="Search symbol or company" required autocomplete="off"><input name="name" placeholder="Stock name">
@@ -109,7 +109,7 @@ function render(){
   for(const h of Object.values(s).sort((a,b)=>a.br.localeCompare(b.br)||a.sym.localeCompare(b.sym))){
     const q=h.lots.reduce((a,l)=>a+l.q,0),c=h.lots.reduce((a,l)=>a+l.q*l.c,0),p=data.prices[h.sym]?.p;
     const u=q&&p!=null?q*p-c:0;inv+=c;real+=h.real;unreal+=u;
-    rows+=`<tr><td>${esc(h.sym)}<br><small>${esc(nameOf(h.sym))}</small></td><td>${h.br}</td><td>${+q.toFixed(4)}</td><td>${q?money(c/q):'-'}</td><td><button data-price="${esc(h.sym)}">${p!=null?money(p):'Set price'}</button></td><td>${q&&p!=null?pl(u):'-'}</td><td>${pl(h.real)}</td></tr>`;
+    rows+=`<tr><td><button data-stock="${esc(h.sym)}">${esc(h.sym)}</button><br><small>${esc(nameOf(h.sym))}</small></td><td>${h.br}</td><td>${+q.toFixed(4)}</td><td>${q?money(c/q):'-'}</td><td><button data-price="${esc(h.sym)}">${p!=null?money(p):'Set price'}</button></td><td>${q&&p!=null?pl(u):'-'}</td><td>${pl(h.real)}</td></tr>`;
   }
   $('#totals').innerHTML=`<div>Invested<b>${money(inv)}</b></div><div>Unrealised P&L<b>${pl(unreal)}</b></div><div>Realised P&L<b>${pl(real)}</b></div>`+(bad?`<p class="down">${esc(bad)} has more sold than bought. Check its trades.</p>`:'');
   $('#holdings').innerHTML='<tr><th>Stock<th>Broker<th>Qty<th>Avg cost<th>Current price<th>Unrealised<th>Realised</tr>'+(rows||'<tr><td colspan="7">Add your first buy in the Trades tab.</td></tr>');
@@ -321,6 +321,32 @@ onForm('#uname',(f,form)=>run(async()=>{
   while(busy)await new Promise(r=>setTimeout(r,200));busy=true;
   try{const r=await me('username',f);cfg.user=r.user;store();form.reset();gate();loadAccount()}finally{busy=false}
 },'Username changed. Log in with the new name on your other devices.'));
+let shown='',range='1d';
+async function showStock(){
+  if(!shown||!cfg.token)return;const want=shown+range;
+  try{
+    const r=await me('stock',{sym:shown,range,name:nameOf(shown)});
+    if(want!==shown+range)return;
+    if(!r.points)throw Error('The Google script is not updated');
+    const p=r.points.map(x=>x[1]),y=r.year.map(x=>x[1]);let html='<p>No chart data for this stock.</p>';
+    if(p.length>1){
+      const min=Math.min(...p),span=Math.max(...p)-min||1;
+      html=`<p><b>${money(p.at(-1))}</b> ${pl(p.at(-1)-p[0])} in this period, as of ${new Date(r.points.at(-1)[0]).toLocaleString('en-IN')}</p><svg viewBox="0 0 600 160" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="${p.map((v,i)=>`${i/(p.length-1)*600},${150-(v-min)/span*140}`).join(' ')}"/></svg><p>Low ${money(min)} | High ${money(min+(Math.max(...p)-min))}</p>`;
+    }
+    const avg=n=>y.length>=n?money(y.slice(-n).reduce((a,v)=>a+v,0)/n):'-';
+    if(y.length)html+=`<p>20-day average ${avg(20)} | 50-day average ${avg(50)}<br>1-year range ${money(Math.min(...y))} to ${money(Math.max(...y))}</p>`;
+    html+='<h2>Recent news</h2>'+(r.news.filter(n=>/^https:/.test(n.link)).map(n=>`<p><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a><br><small>${new Date(n.at).toLocaleDateString('en-IN')}</small></p>`).join('')||'<p>No headlines found.</p>');
+    $('#dbody').innerHTML=html+'<small>Past prices, possibly delayed. Not a forecast or advice.</small>';
+  }catch(e){if(want===shown+range)$('#dbody').textContent='Could not load: '+e.message}
+}
+function openStock(){$('#dbody').textContent='Loading...';showStock()}
+$('#dclose').onclick=()=>{shown='';$('#detail').hidden=true};
+document.addEventListener('click',e=>{
+  const{stock,range:r}=e.target.dataset;
+  if(stock){shown=stock;range='1d';$('#dname').textContent=stock+' '+nameOf(stock);$('#detail').hidden=false;openStock();$('#detail').scrollIntoView()}
+  if(r){range=r;openStock()}
+});
+setInterval(()=>document.hidden||showStock(),60000);
 onForm('#adduser',(f,form)=>run(async()=>{await me('addUser',f);form.reset();loadAccount()},'User added. With an email, the login details were sent there and last 24 hours. Without one, the password lasts 30 minutes.'));
 document.addEventListener('click',e=>{
   const{reset,remove,tab}=e.target.dataset;
