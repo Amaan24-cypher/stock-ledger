@@ -29,10 +29,18 @@ nav button::before{display:block;font-size:20px}nav [data-tab=home]::before{cont
 [data-stock]{border:0;border-radius:99px;padding:7px 14px;font-weight:700;color:#fff;background:linear-gradient(120deg,#5b4bdb,#0f8a89)}
 tr:hover td{background:color-mix(in srgb,var(--accent) 8%,transparent)}th{font-size:12px;text-transform:uppercase;opacity:.7}
 svg.chart{height:auto;touch-action:pan-y;cursor:crosshair}svg.chart.up{color:var(--up)}svg.chart.down{color:var(--down)}svg.chart text{fill:var(--ink);font-size:11px}
+body{padding-bottom:24px}h1{padding-left:70px}
+#menu{position:fixed;z-index:21;top:calc(26px + env(safe-area-inset-top,0px));left:max(26px,calc(50% - 454px));padding:6px 13px;font-size:20px}
+body.out #menu{display:none}
+nav{z-index:20;top:0;bottom:0;right:auto;width:230px;flex-direction:column;justify-content:flex-start;gap:0;padding:90px 0 0;transform:translateX(-105%);transition:transform .25s}
+nav.open{transform:none;box-shadow:8px 0 30px #0004}
+nav button{flex:none;max-width:none;text-align:left;padding:16px 20px;border:0;border-bottom:1px solid var(--line);border-radius:0}nav button:first-child{border-top:1px solid var(--line)}
+nav button::before{display:inline-block;width:34px}
+#found button{margin:4px 0;border-radius:10px}
 </style></head><body>
 <h1>Stock Ledger</h1><p id="status"></p><div id="gate"><div id="cap"></div><div id="signin"><h2>Welcome back</h2><form id="login"><input name="user" placeholder="Username" required autocapitalize="none" autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button>Log in</button></form><button class="link" id="lost">Forgot password?</button><p><a href="stock-ledger.apk" download>Download Android app</a></p></div>
 <div id="firstpw" hidden><h2>Set up your login</h2><form id="first"><input name="newName" placeholder="New username" autocapitalize="none" autocomplete="username"><input name="next" type="password" minlength="8" placeholder="New password" required autocomplete="new-password"><button>Save and continue</button></form></div>
-<div id="recover" hidden><h2>Reset password</h2><form id="forgot"><input name="user" placeholder="Username" required autocapitalize="none"><button>Email me a code</button></form><form id="reset" hidden><input name="user" type="hidden"><p id="timer"></p><input name="code" inputmode="numeric" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form><button class="link" id="have">I already have a code</button><button class="link" id="back">Back to log in</button></div></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><div id="movers"></div><h2>🥧 Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>📊 Profit and loss by stock</h2><div class="box" id="plc"></div><h2>📈 Money invested over time</h2><div class="box" id="trend"></div><div class="box" id="detail" hidden><h2 id="dname"></h2><button data-range="1d">Today</button> <button data-range="1mo">1 month</button> <button data-range="1y">1 year</button> <button id="dclose">Close</button><div id="dbody"></div></div><h2>💼 Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
+<div id="recover" hidden><h2>Reset password</h2><form id="forgot"><input name="user" placeholder="Username" required autocapitalize="none"><button>Email me a code</button></form><form id="reset" hidden><input name="user" type="hidden"><p id="timer"></p><input name="code" inputmode="numeric" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form><button class="link" id="have">I already have a code</button><button class="link" id="back">Back to log in</button></div></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><div id="movers"></div><h2>🔍 Look up any stock</h2><form id="look"><input id="find" placeholder="Symbol or company name" autocomplete="off" required><button>Show</button></form><div id="found"></div><h2>🥧 Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>📊 Profit and loss by stock</h2><div class="box" id="plc"></div><h2>📈 Money invested over time</h2><div class="box" id="trend"></div><div class="box" id="detail" hidden><h2 id="dname"></h2><button data-range="1d">Today</button> <button data-range="1mo">1 month</button> <button data-range="1y">1 year</button> <button id="dclose">Close</button><div id="dbody"></div></div><h2>💼 Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
 <h2>➕ Add a trade</h2>
 <form id="trade"><input name="date" type="date" required><select name="br" required><option value="">Broker</option><option>Groww</option><option>Shree Varahi</option></select>
 <input name="sym" placeholder="Search symbol or company" required autocomplete="off"><input name="name" placeholder="Stock name">
@@ -51,7 +59,7 @@ svg.chart{height:auto;touch-action:pan-y;cursor:crosshair}svg.chart.up{color:var
 <h2>Change password</h2><form id="pass"><input name="old" type="password" placeholder="Current password" required><input name="next" type="password" minlength="8" placeholder="New password" required><button>Change password</button></form>
 <h2>Recovery email</h2><form id="mail"><input name="email" type="email" placeholder="Email" required><input name="current" type="password" placeholder="Current password" required><button>Save email</button></form>
 <div id="admin" hidden><h2>Add user</h2><form id="adduser"><input name="name" placeholder="Username (blank = automatic)"><input name="email" type="email" placeholder="Email (for reset)"><input name="newPassword" minlength="8" placeholder="Temporary password (if no email)"><button>Add user</button></form><h2>Users</h2><div class="wrap"><table id="users"></table></div><div class="box" id="choose" hidden><p id="chooseName"></p><button id="byMail">Email a code to the user</button> <button id="byMe">Set it myself</button> <button id="noReset">Cancel</button></div></div>
-</section><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="tax">Report</button><button data-tab="settings">Settings</button><button data-tab="sync">Account</button></nav>
+</section><button id="menu" aria-label="Menu">☰</button><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="tax">Report</button><button data-tab="settings">Settings</button><button data-tab="sync">Account</button></nav>
 <script src="config.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -252,6 +260,21 @@ tf.oninput=e=>{
 };
 $('#fy').onchange=e=>{year=e.target.value;report()};
 document.addEventListener('click',e=>{if(e.target.dataset.tab==='home')setTimeout(render)});
+$('#find').oninput=e=>{
+  const q=e.target.value.trim().toUpperCase();
+  $('#found').innerHTML=q?Object.entries(names).filter(([s,n])=>s.startsWith(q)||n.toUpperCase().includes(q)).slice(0,6).map(([s,n])=>`<button type="button" data-stock="${esc(s)}">${esc(s)} - ${esc(n)}</button>`).join(''):'';
+};
+$('#look').onsubmit=e=>{
+  e.preventDefault();const q=$('#find').value.trim().toUpperCase();
+  const b=$('#found button')||Object.assign(document.createElement('button'),{});
+  if(!names[q]&&b.dataset.stock)return b.click();
+  if(!/^[A-Z0-9&.\-]{1,20}$/.test(q))return alert('Pick a stock from the list.');
+  b.dataset.stock=q;$('#found').append(b);b.click();
+};
+document.addEventListener('click',e=>{
+  if(e.target.closest('#found')){$('#found').innerHTML='';$('#find').value=''}
+  if(e.target.id==='menu')$('nav').classList.toggle('open');else $('nav').classList.remove('open');
+});
 $('#view').onchange=e=>{view=e.target.value;render()};
 function feeForm(){
   $('#feeform').innerHTML=Object.entries(fees()).map(([g,o])=>Object.entries(o).map(([k,v])=>`<label>${g==='tax'?'':g+' '}${{pct:'brokerage %',max:'max ₹',min:'min ₹',dp:'DP ₹',stt:'STT %',exch:'Exchange %',sebi:'SEBI %',stamp:'Stamp duty % (buy)',gst:'GST %'}[k]}<br><input type="number" step="any" min="0" required name="${g}|${k}" value="${v}"></label>`).join('')).join('')+'<button>Save charges</button>';
