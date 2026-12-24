@@ -142,7 +142,7 @@ function render(){
     const q=h.lots.reduce((a,l)=>a+l.q,0),c=h.lots.reduce((a,l)=>a+l.q*l.c,0),p=data.prices[h.sym]?.p;
     const u=q&&p!=null?q*p-c:0;inv+=c;real+=h.real;unreal+=u;
     if(q<1e-8){closed+=`<tr><td><button data-stock="${esc(h.sym)}">${esc(h.sym)}</button></td><td>${h.br}</td><td>Sold out</td><td>${pl(h.real)}</td></tr>`;continue}
-    rows+=`<tr><td><button data-stock="${esc(h.sym)}">${esc(h.sym)}</button><br><small>${esc(nameOf(h.sym))}</small></td><td>${h.br}</td><td>${+q.toFixed(4)}</td><td>${q?money(c/q):'-'}</td><td><button data-price="${esc(h.sym)}">${p!=null?money(p):'Set price'}</button></td><td>${q&&p!=null?pl(u):'-'}</td><td>${pl(h.real)}</td></tr>`;
+    rows+=`<tr><td><button data-stock="${esc(h.sym)}">${esc(h.sym)}</button><br><small>${esc(nameOf(h.sym))}</small></td><td>${h.br}</td><td>${+q.toFixed(4)}</td><td>${q?money(c/q):'-'}</td><td><button data-price="${esc(h.sym)}">${p!=null?money(p):'Set price'}</button><br><small data-day="${esc(h.sym)}"></small></td><td>${q&&p!=null?pl(u):'-'}</td><td>${pl(h.real)}</td></tr>`;
   }
   $('#totals').innerHTML=`<div>Invested<b>${money(inv)}</b></div><div>Unrealised P&L<b>${pl(unreal)}</b></div><div>Realised P&L<b>${pl(real)}</b></div>`+(bad?`<p class="down">${esc(bad)} has more sold than bought. Check its trades.</p>`:'');
   $('#holdings').innerHTML='<tr><th>Stock<th>Broker<th>Qty<th>Avg cost<th>Current price<th>Unrealised<th>Realised</tr>'+(rows||'<tr><td colspan="7">Add your first buy in the Trades tab.</td></tr>');
@@ -236,7 +236,7 @@ document.addEventListener('click',e=>{
   const id=e.target.dataset.undiv;
   if(id&&confirm('Delete this dividend?')){data.divs[id]={...data.divs[id],del:true,u:Date.now()};commit()}
 });
-const quotes={};
+const quotes={};let asked=0;
 const watched=()=>Object.entries(data.prices).filter(([k,v])=>k.startsWith('_w_')&&!v.del&&/^[A-Z0-9&.-]+$/.test(v.sym)).map(([,v])=>v);
 function xirr(flows){
   const t0=Math.min(...flows.map(f=>f[0])),npv=r=>flows.reduce((a,[t,v])=>a+v/Math.pow(1+r,(t-t0)/31536e6),0);
@@ -244,8 +244,23 @@ function xirr(flows){
   for(let i=0;i<100;i++){const m=(lo+hi)/2;if(npv(lo)*npv(m)<=0)hi=m;else lo=m}
   return lo;
 }
+// today's gain: shares bought today are compared with their cost, not yesterday's close
+function today(s){
+  const now=new Date(),day=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  let gain=0,base=0,count=0;const done={};
+  for(const h of Object.values(s)){
+    const q=quotes[h.sym];if(!q?.prev||(view&&h.br!==view))continue;
+    for(const l of h.lots){const from=l.d===day?l.c:q.prev;gain+=l.q*(q.p-from);base+=l.q*from;count++}
+    done[h.sym]=q;
+  }
+  for(const el of document.querySelectorAll('[data-day]')){const q=done[el.dataset.day];el.innerHTML=q?`<span class="${q.d<0?'down':'up'}">${q.d.toFixed(2)}% on ${q.on}</span>`:''}
+  $('#today')?.remove();
+  if(count)$('#totals').insertAdjacentHTML('beforeend',`<div id="today">📅 Latest day<b>${pl(gain)}</b>${(gain/base*100).toFixed(2)}%</div>`);
+}
 function extras(){
   const{s,gains}=calc(data.trades);let value=0;
+  today(s);
+  if(cfg.token&&Date.now()-asked>3e5)refreshWatch();
   for(const h of Object.values(s))for(const l of h.lots)value+=l.q*(data.prices[h.sym]?.p??l.c);
   const flows=live(data.trades).filter(t=>!t.a).map(t=>[Date.parse(t.date),t.type==='BUY'?-(t.qty*t.price+t.charges):t.qty*t.price-t.charges]);
   for(const d of Object.values(data.divs||{}))if(!d.del)flows.push([Date.parse(d.date),d.amount]);
@@ -267,9 +282,11 @@ function extras(){
 }
 async function refreshWatch(){
   if(!cfg.token)return;
-  for(const{sym}of watched())try{
+  asked=Date.now();
+  const held=Object.values(calc(data.trades).s).filter(h=>h.lots.length).map(h=>h.sym);
+  for(const sym of new Set([...held,...watched().map(w=>w.sym)]))try{
     const r=await me('stock',{sym,range:'1d'}),p=r.points?.at(-1),prev=p&&r.year.filter(x=>new Date(x[0]).toDateString()!==new Date(p[0]).toDateString()).at(-1);
-    if(p)quotes[sym]={p:p[1],d:prev?(p[1]/prev[1]-1)*100:null};
+    if(p&&prev)quotes[sym]={p:p[1],prev:prev[1],d:(p[1]/prev[1]-1)*100,on:new Date(p[0]).toLocaleDateString('en-IN',{day:'numeric',month:'short'})};
   }catch{}
   extras();
 }
@@ -280,6 +297,7 @@ $('#wform').onsubmit=e=>{
 };
 $('#gform').onsubmit=e=>{e.preventDefault();data.prices._goal={p:+e.target.elements.amount.value,u:Date.now()};e.target.reset();commit()};
 $('#wref').onclick=refreshWatch;
+setInterval(()=>document.hidden||extras(),60000);
 setInterval(()=>document.hidden||$('#watch').hidden||refreshWatch(),60000);
 $('#backup').onclick=()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
