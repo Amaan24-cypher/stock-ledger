@@ -38,7 +38,7 @@ section{animation:fade .4s}@keyframes fade{from{opacity:0;transform:translateY(8
 <select name="type"><option>BONUS</option><option>SPLIT</option></select>
 <input name="a" type="number" min="1" step="1" placeholder="First number" required><input name="b" type="number" min="1" step="1" placeholder="Second number" required><button>Save</button></form>
 <h2>Trades</h2><div class="wrap"><table id="trades"></table></div>
-</section><section id="tax" hidden><h2>Capital gains</h2><select id="fy"></select><div class="wrap"><table id="summary"></table></div><h2>Sold lots</h2><div class="wrap"><table id="lots"></table></div><p>For reference only. STT is estimated and added back. * Bought before February 2018: grandfathering is not applied.</p></section><section id="settings" hidden><h2>Brokerage and taxes (delivery)</h2><p>Brokerage is the percentage of trade value, limited by the minimum and maximum. DP is per stock per day on sells, before GST.</p><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><button data-move="Groww">Groww</button> <button data-move="Shree Varahi">Shree Varahi</button></section><section id="sync" hidden><h2>Account</h2><p id="who"></p><button id="logout">Log out</button> <a href="stock-ledger.apk" download>Download Android app</a> <label><input type="checkbox" id="auto"> Log out after 5 minutes without activity</label>
+</section><section id="tax" hidden><h2>Capital gains</h2><select id="fy"></select><div class="wrap"><table id="summary"></table></div><h2>Dividends</h2><form id="div"><input name="date" type="date" required><select name="br" required><option value="">Broker</option><option>Groww</option><option>Shree Varahi</option></select><input name="sym" placeholder="Symbol" required autocapitalize="characters"><input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount received ₹" required><button>Save dividend</button></form><p id="divsum"></p><div class="wrap"><table id="divs"></table></div><h2>Sold lots</h2><div class="wrap"><table id="lots"></table></div><p>For reference only. STT is estimated and added back. * Bought before February 2018: grandfathering is not applied.</p></section><section id="settings" hidden><h2>Brokerage and taxes (delivery)</h2><p>Brokerage is the percentage of trade value, limited by the minimum and maximum. DP is per stock per day on sells, before GST.</p><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><button data-move="Groww">Groww</button> <button data-move="Shree Varahi">Shree Varahi</button></section><section id="sync" hidden><h2>Account</h2><p id="who"></p><button id="logout">Log out</button> <a href="stock-ledger.apk" download>Download Android app</a> <label><input type="checkbox" id="auto"> Log out after 5 minutes without activity</label>
 <h2>Change username</h2><form id="uname"><input name="next" placeholder="New username" required autocapitalize="none"><input name="current" type="password" placeholder="Current password" required><button>Change username</button></form>
 <h2>Change password</h2><form id="pass"><input name="old" type="password" placeholder="Current password" required><input name="next" type="password" minlength="8" placeholder="New password" required><button>Change password</button></form>
 <h2>Recovery email</h2><form id="mail"><input name="email" type="email" placeholder="Email" required><input name="current" type="password" placeholder="Current password" required><button>Save email</button></form>
@@ -115,6 +115,7 @@ function render(){
   $('#holdings').innerHTML='<tr><th>Stock<th>Broker<th>Qty<th>Avg cost<th>Current price<th>Unrealised<th>Realised</tr>'+(rows||'<tr><td colspan="7">Add your first buy in the Trades tab.</td></tr>');
   $('#trades').innerHTML='<tr><th>Date<th>Stock<th>Broker<th>Type<th>Qty<th>Price<th>Charges<th></tr>'+live(src).reverse().map(t=>`<tr><td>${t.date}</td><td>${esc(t.sym)}<br><small>${esc(nameOf(t.sym))}</small></td><td>${t.a?'All':t.br||'Unassigned'}</td><td>${t.type}</td><td>${t.a?t.a+':'+t.b:t.qty}</td><td>${t.a?'-':money(t.price)}</td><td>${t.a?'-':money(t.charges)}</td><td>${t.a?'':`<button data-edit="${t.id}">Edit</button> `}<button data-del="${t.id}">Delete</button></td></tr>`).join('');
   charts(s,src);
+  dividends(real+unreal);
   report();
 }
 function bars(el,list,fmt){
@@ -145,8 +146,26 @@ function charts(s,src){
   const line=pts.map(p=>`${(Date.parse(p[0])-t0)/span*600},${150-p[1]/max*140}`).join(' ');
   $('#trend').innerHTML=`<div>Peak ${money(max)}</div><svg viewBox="0 0 600 160" preserveAspectRatio="none"><polyline points="${line}" fill="none" stroke="currentColor" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><div>${pts[0][0]} to ${pts.at(-1)[0]}</div>`;
 }
+function dividends(profit){
+  const list=Object.values(data.divs||{}).filter(d=>!d.del&&(!view||d.br===view)).sort((a,b)=>b.date.localeCompare(a.date)),sum={};
+  let total=0;for(const d of list){total+=d.amount;sum[fy(d.date)]=(sum[fy(d.date)]||0)+d.amount}
+  $('#totals').insertAdjacentHTML('beforeend',`<div>Dividends<b>${money(total)}</b></div><div>Total return<b>${pl(profit+total)}</b></div>`);
+  $('#divsum').textContent=Object.entries(sum).map(([y,v])=>`FY ${y}: ${money(v)}`).join('  |  ')||'No dividends yet.';
+  $('#divs').innerHTML='<tr><th>Date<th>Stock<th>Broker<th>Amount<th></tr>'+list.map(d=>`<tr><td>${d.date}</td><td>${esc(d.sym)}</td><td>${d.br}</td><td>${money(d.amount)}</td><td><button data-undiv="${d.id}">Delete</button></td></tr>`).join('');
+}
+$('#div').onsubmit=e=>{
+  e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),sym=f.sym.trim().toUpperCase();
+  if(!live(data.trades).some(t=>t.sym===sym))return alert('Enter the symbol of a stock in your trades.');
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  (data.divs||(data.divs={}))[id]={id,date:f.date,br:f.br,sym,amount:+f.amount,u:Date.now()};
+  e.target.reset();commit();
+};
+document.addEventListener('click',e=>{
+  const id=e.target.dataset.undiv;
+  if(id&&confirm('Delete this dividend?')){data.divs[id]={...data.divs[id],del:true,u:Date.now()};commit()}
+});
 function merge(remote){
-  for(const k of['trades','prices'])for(const[id,v]of Object.entries(remote[k]||{}))if(!data[k][id]||v.u>data[k][id].u)data[k][id]=v;
+  for(const k of['trades','prices','divs'])for(const[id,v]of Object.entries(remote[k]||{}))if(!(data[k]||(data[k]={}))[id]||v.u>data[k][id].u)data[k][id]=v;
 }
 async function sync(){
   if(!cfg.token)return;if(busy){again=true;return}busy=true;
