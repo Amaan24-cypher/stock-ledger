@@ -46,6 +46,9 @@ nav [data-tab=watch]::before{content:"👀"}nav [data-tab=stats]::before{content
 #eye{position:fixed;z-index:19;top:calc(12px + env(safe-area-inset-top,0px));right:12px}body.out #eye{display:none}
 body.hide #totals b,body.hide td,body.hide .box,body.hide #movers{filter:blur(7px)}progress{width:100%;height:18px;accent-color:var(--accent);display:block;margin:10px 0}
 .suggest button{display:block;width:100%;text-align:left;margin:4px 0}
+:root[data-theme=light]{--bg:#eef2fb;--card:#fff;--ink:#17203a;--line:#d9def0;--accent:#5b4bdb;--a2:#0ea5a4;--up:#12804a;--down:#c2293a;color-scheme:light}
+:root[data-theme=dark]{--bg:#0e1224;--card:#191f38;--ink:#e8ebfa;--line:#2e3659;--accent:#8b7cff;--a2:#2dd4bf;--up:#4ade80;--down:#ff8b94;color-scheme:dark}
+#theme{position:fixed;z-index:19;top:calc(12px + env(safe-area-inset-top,0px));right:66px}body.out #theme{display:none}#tfind{width:100%;box-sizing:border-box;margin-bottom:8px}
 </style></head><body>
 <h1>Stock Ledger</h1><p id="status"></p><div id="gate"><div id="cap"></div><div id="signin"><h2>Welcome back</h2><form id="login"><input name="user" placeholder="Username" required autocapitalize="none" autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button>Log in</button></form><button class="link" id="lost">Forgot password?</button><p><a href="stock-ledger.apk" download>Download Android app</a></p></div>
 <div id="firstpw" hidden><h2>Set up your login</h2><form id="first"><input name="newName" placeholder="New username" autocapitalize="none" autocomplete="username"><input name="next" type="password" minlength="8" placeholder="New password" required autocomplete="new-password"><button>Save and continue</button></form></div>
@@ -62,19 +65,19 @@ body.hide #totals b,body.hide td,body.hide .box,body.hide #movers{filter:blur(7p
 <form id="action"><input name="date" type="date" required><input name="sym" placeholder="Symbol" required pattern="[A-Za-z0-9&.\-]+">
 <select name="type"><option>BONUS</option><option>SPLIT</option></select>
 <input name="a" type="number" min="1" step="1" placeholder="First number" required><input name="b" type="number" min="1" step="1" placeholder="Second number" required><button>Save</button></form>
-<h2>🧾 Trades</h2><button id="csv">⬇️ Export history (CSV)</button><div class="wrap"><table id="trades"></table></div>
+<h2>🧾 Trades</h2><input id="tfind" placeholder="🔎 Search trades: stock, broker, date, note"> <button id="csv">⬇️ Export history (CSV)</button><div class="wrap"><table id="trades"></table></div>
 </section><section id="watch" hidden><h2>👀 Watchlist and alerts</h2><form id="wform"><input name="sym" placeholder="NSE symbol" required autocapitalize="characters"><input name="hi" type="number" step="any" placeholder="Target ₹"><input name="lo" type="number" step="any" placeholder="Stop-loss ₹"><button>Add or update</button></form><button id="wref">Refresh prices</button><div class="wrap"><table id="wtab"></table></div></section>
 <section id="stats" hidden><h2>📐 Yearly return (XIRR)</h2><div class="box" id="xirr"></div><h2>🗓️ Realised gain by month, before STT</h2><div class="box" id="monthly"></div></section>
 <section id="goal" hidden><h2>🎯 Portfolio goal</h2><form id="gform"><input name="amount" type="number" min="1" placeholder="Target value ₹" required><button>Save goal</button></form><div class="box" id="gbox"></div></section>
 <section id="tools" hidden><h2>🗄️ Backup and restore</h2><div class="box"><p>Download a copy of your data (use a browser; the APK may not save files).</p><button id="backup">Download backup</button><p>Restore from a backup file:</p><input type="file" id="restore" accept=".json"></div></section>
-<section id="tax" hidden><h2>🧮 Capital gains</h2><select id="fy"></select><div class="wrap"><table id="summary"></table></div><h2>💰 Dividends</h2><form id="div"><input name="date" type="date" required><select name="br" required><option value="">Broker</option></select><input name="sym" placeholder="Symbol" required autocapitalize="characters"><input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount received ₹" required><button>Save dividend</button></form><p id="divsum"></p><div class="wrap"><table id="divs"></table></div><h2>📦 Sold lots</h2><div class="wrap"><table id="lots"></table></div><p>For reference only. STT is estimated and added back. * Bought before February 2018: grandfathering is not applied.</p></section><section id="settings" hidden><h2>🏦 Brokers</h2><div class="wrap"><table id="btab"></table></div>
+<section id="tax" hidden><h2>🧮 Capital gains</h2><select id="fy"></select><div class="wrap"><table id="summary"></table></div><h2>💰 Dividends</h2><form id="div"><input name="date" type="date" required><select name="br" required><option value="">Broker</option></select><input name="sym" placeholder="Symbol" required autocapitalize="characters"><input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount received ₹" required><button>Save dividend</button></form><p id="divsum"></p><div class="wrap"><table id="divs"></table></div><h2>⏰ Turning long-term</h2><div class="wrap"><table id="lterm"></table></div><h2>📦 Sold lots</h2><div class="wrap"><table id="lots"></table></div><p>For reference only. STT is estimated and added back. * Bought before February 2018: grandfathering is not applied.</p></section><section id="settings" hidden><h2>🏦 Brokers</h2><div class="wrap"><table id="btab"></table></div>
 <h2 id="btitle">Add broker</h2><form id="bform"><input name="name" placeholder="Broker name" required maxlength="30"><input name="pct" type="number" step="any" min="0" placeholder="Brokerage %" required><input name="min" type="number" step="any" min="0" placeholder="Min ₹" required><input name="max" type="number" step="any" min="0" placeholder="Max ₹" required><input name="dp" type="number" step="any" min="0" placeholder="DP ₹ per sell" required><button>Save broker</button><button type="button" id="bcancel">Clear</button></form>
 <h2>⚙️ Taxes (delivery)</h2><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><div id="moves"></div></section><section id="sync" hidden><h2>👤 Account</h2><p id="who"></p><button id="logout">Log out</button> <a href="stock-ledger.apk" download>Download Android app</a> <label><input type="checkbox" id="auto"> Log out after 5 minutes without activity</label>
 <h2>Change username</h2><form id="uname"><input name="next" placeholder="New username" required autocapitalize="none"><input name="current" type="password" placeholder="Current password" required><button>Change username</button></form>
 <h2>Change password</h2><form id="pass"><input name="old" type="password" placeholder="Current password" required><input name="next" type="password" minlength="8" placeholder="New password" required><button>Change password</button></form>
 <h2>Recovery email</h2><form id="mail"><input name="email" type="email" placeholder="Email" required><input name="current" type="password" placeholder="Current password" required><button>Save email</button></form>
 <div id="admin" hidden><h2>Add user</h2><form id="adduser"><input name="name" placeholder="Username (blank = automatic)"><input name="email" type="email" placeholder="Email (for reset)"><input name="newPassword" minlength="8" placeholder="Temporary password (if no email)"><button>Add user</button></form><h2>Users</h2><div class="wrap"><table id="users"></table></div><div class="box" id="choose" hidden><p id="chooseName"></p><button id="byMail">Email a code to the user</button> <button id="byMe">Set it myself</button> <button id="noReset">Cancel</button></div></div>
-</section><button id="eye" aria-label="Hide amounts">👁</button><button id="menu" aria-label="Menu">☰</button><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="watch">Watchlist</button><button data-tab="stats">Analytics</button><button data-tab="goal">Goal</button><button data-tab="tools">Backup</button><button data-tab="tax">Report</button><button data-tab="settings">Settings</button><button data-tab="sync">Account</button></nav>
+</section><button id="theme" aria-label="Light or dark">🌓</button><button id="eye" aria-label="Hide amounts">👁</button><button id="menu" aria-label="Menu">☰</button><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="watch">Watchlist</button><button data-tab="stats">Analytics</button><button data-tab="goal">Goal</button><button data-tab="tools">Backup</button><button data-tab="tax">Report</button><button data-tab="settings">Settings</button><button data-tab="sync">Account</button></nav>
 <script src="config.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -142,7 +145,7 @@ function render(){
     const q=h.lots.reduce((a,l)=>a+l.q,0),c=h.lots.reduce((a,l)=>a+l.q*l.c,0),p=data.prices[h.sym]?.p;
     const u=q&&p!=null?q*p-c:0;inv+=c;real+=h.real;unreal+=u;
     if(q<1e-8){closed+=`<tr><td><button data-stock="${esc(h.sym)}">${esc(h.sym)}</button></td><td>${h.br}</td><td>Sold out</td><td>${pl(h.real)}</td></tr>`;continue}
-    rows+=`<tr><td><button data-stock="${esc(h.sym)}">${esc(h.sym)}</button><br><small>${esc(nameOf(h.sym))}</small></td><td>${h.br}</td><td>${+q.toFixed(4)}</td><td>${q?money(c/q):'-'}</td><td><button data-price="${esc(h.sym)}">${p!=null?money(p):'Set price'}</button><br><small data-day="${esc(h.sym)}"></small></td><td>${q&&p!=null?pl(u):'-'}</td><td>${pl(h.real)}</td></tr>`;
+    rows+=`<tr><td><button data-stock="${esc(h.sym)}">${esc(h.sym)}</button><br><small>${esc(nameOf(h.sym))}</small></td><td>${h.br}</td><td>${+q.toFixed(4)}</td><td>${q?money(c/q):'-'}${q?`<br><small>Break-even ${money(breakEven(h,q,c))}</small>`:''}</td><td><button data-price="${esc(h.sym)}">${p!=null?money(p):'Set price'}</button><br><small data-day="${esc(h.sym)}"></small></td><td>${q&&p!=null?pl(u):'-'}</td><td>${pl(h.real)}</td></tr>`;
   }
   $('#totals').innerHTML=`<div>Invested<b>${money(inv)}</b></div><div>Unrealised P&L<b>${pl(unreal)}</b></div><div>Realised P&L<b>${pl(real)}</b></div>`+(bad?`<p class="down">${esc(bad)} has more sold than bought. Check its trades.</p>`:'');
   $('#holdings').innerHTML='<tr><th>Stock<th>Broker<th>Qty<th>Avg cost<th>Current price<th>Unrealised<th>Realised</tr>'+(rows||'<tr><td colspan="7">Add your first buy in the Trades tab.</td></tr>');
@@ -151,6 +154,7 @@ function render(){
   charts(s,src);
   dividends(real+unreal);
   extras();
+  longTerm(s);filterTrades();
   report();
 }
 function bars(el,list,fmt){
@@ -351,6 +355,31 @@ $('#csv').onclick=()=>{
   const csv=[['Date','Symbol','Company','Broker','Type','Quantity','Price','Charges','Ratio or dividend','Note'],...rows].map(r=>r.map(cell).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));
   a.download='trade-history-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+};
+// lowest sell price that recovers cost plus selling charges
+function breakEven(h,q,c){
+  const day=new Date().toISOString().slice(0,10);let p=c/q;
+  for(let i=0;i<5;i++)p=(c+charge({br:h.br,sym:h.sym,type:'SELL',qty:q,price:p,date:day}))/q;
+  return p;
+}
+function longTerm(s){
+  const rows=[];
+  for(const h of Object.values(s))for(const l of h.lots){
+    const d=new Date(l.d);d.setUTCFullYear(d.getUTCFullYear()+1);d.setUTCDate(d.getUTCDate()+1);
+    rows.push([d,h,l,Math.ceil((d-Date.now())/864e5)]);
+  }
+  $('#lterm').innerHTML='<tr><th>Stock<th>Broker<th>Qty<th>Long-term from<th>Days left</tr>'+(rows.sort((a,b)=>a[0]-b[0]).map(([d,h,l,n])=>`<tr><td>${esc(h.sym)}</td><td>${esc(h.br)}</td><td>${+l.q.toFixed(4)}</td><td>${d.toISOString().slice(0,10)}</td><td>${n>0?n:'✅ Long-term'}</td></tr>`).join('')||'<tr><td colspan="5">No holdings.</td></tr>');
+}
+function filterTrades(){
+  const q=$('#tfind').value.trim().toLowerCase();
+  [...$('#trades').querySelectorAll('tr')].slice(1).forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(q));
+}
+$('#tfind').oninput=filterTrades;
+const setTheme=t=>{if(t)document.documentElement.dataset.theme=t};
+setTheme(localStorage.getItem('theme'));
+$('#theme').onclick=()=>{
+  const dark=(document.documentElement.dataset.theme||(window.matchMedia?.('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark';
+  localStorage.setItem('theme',dark?'light':'dark');setTheme(dark?'light':'dark');
 };
 function merge(remote){
   for(const k of['trades','prices','divs'])for(const[id,v]of Object.entries(remote[k]||{}))if(!(data[k]||(data[k]={}))[id]||v.u>data[k][id].u)data[k][id]=v;
