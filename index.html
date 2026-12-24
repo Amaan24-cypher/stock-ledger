@@ -81,7 +81,7 @@ form button:disabled{opacity:.35;filter:grayscale(1);cursor:not-allowed}
 <form id="uname" hidden><input name="next" placeholder="New username" required autocapitalize="none"><input name="current" type="password" placeholder="Current password" required><button>Change username</button></form>
 <form id="pass" hidden><input name="old" type="password" placeholder="Current password" required><input name="next" type="password" minlength="8" placeholder="New password" required><button>Change password</button></form>
 <form id="mail" hidden><input name="email" type="email" pattern=".+@gmail\.com" placeholder="yourname@gmail.com" required><input name="current" type="password" placeholder="Current password" required><button>Save email</button></form>
-<div id="admin" hidden><h2>Add user</h2><form id="adduser"><input name="name" placeholder="Username (blank = automatic)"><input name="email" type="email" placeholder="Email (for reset)"><input name="newPassword" minlength="8" placeholder="Temporary password (if no email)"><button>Add user</button></form><h2>Users</h2><div class="wrap"><table id="users"></table></div><div class="box" id="choose" hidden><p id="chooseName"></p><button id="byMail">Email a code to the user</button> <button id="byMe">Set it myself</button> <button id="noReset">Cancel</button></div></div>
+<div id="admin" hidden><h2 id="reqtitle">📨 Pending requests</h2><div class="wrap"><table id="reqs"></table></div><h2>Add user</h2><form id="adduser"><input name="name" placeholder="Username (blank = automatic)"><input name="email" type="email" placeholder="Email (for reset)"><input name="newPassword" minlength="8" placeholder="Temporary password (if no email)"><button>Add user</button></form><h2>Users</h2><div class="wrap"><table id="users"></table></div><div class="box" id="choose" hidden><p id="chooseName"></p><button id="byMail">Email a code to the user</button> <button id="byMe">Set it myself</button> <button id="noReset">Cancel</button></div></div>
 </section><button id="theme" aria-label="Light or dark">🌓</button><button id="eye" aria-label="Hide amounts">👁</button><button id="menu" aria-label="Menu">☰</button><nav><button class="on" data-tab="home">Overview</button><button data-tab="book">Trades</button><button data-tab="watch">Watchlist</button><button data-tab="stats">Analytics</button><button data-tab="goal">Goal</button><button data-tab="tools">Backup</button><button data-tab="tax">Report</button><button data-tab="settings">Settings</button><button data-tab="sync">Account</button></nav>
 <script src="config.js"></script>
 <script>
@@ -439,6 +439,10 @@ for(const n of['input','change','click','reset'])document.addEventListener(n,()=
 // also catches autofill, filled-in edits and the CAPTCHA finishing
 setInterval(updateButtons,300);updateButtons();
 document.addEventListener('submit',e=>{if(!ready(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('click',e=>{
+  const id=e.target.dataset.done;
+  if(id&&confirm('Mark this request as resolved and remove it?'))run(async()=>{await me('resolve',{id});await loadAccount()},'Request resolved.');
+});
 function showOnly(id){for(const n of['uname','pass','mail','help','myreset','support']){const f=$('#'+n);f.hidden=n!==id||!f.hidden}}
 document.addEventListener('click',e=>{if(e.target.dataset.show)showOnly(e.target.dataset.show)});
 $('#rpass').onclick=()=>run(async()=>{await me('mycode');$('#myreset').hidden=true;showOnly('myreset')},'A code was sent to your recovery email.');
@@ -636,6 +640,9 @@ async function loadAccount(){
   try{
     const r=await me('me');if(!('admin' in r))throw Error('The Google script is not updated');
     $('#mail').elements.email.value=r.email;$('#admin').hidden=!r.admin;
+    document.querySelector('[data-show=help]').hidden=r.admin;
+    const list=r.requests||[];$('#reqtitle').textContent=`📨 Pending requests (${list.length})`;
+    $('#reqs').innerHTML='<tr><th>Date<th>From<th>Message<th></tr>'+(list.slice().reverse().map(q=>`<tr><td>${new Date(q.at).toLocaleString('en-IN')}</td><td>${esc(q.from)}</td><td style="white-space:normal;text-align:left;min-width:200px">${esc(q.message)}</td><td><button data-done="${esc(q.id)}">Resolved</button></td></tr>`).join('')||'<tr><td colspan="4">No pending requests.</td></tr>');
     $('#users').innerHTML=r.users.sort().map(u=>`<tr><td>${u}</td><td>${u===cfg.user?'You':`<button data-reset="${u}">Reset password</button> <button data-remove="${u}">Delete</button>`}</td></tr>`).join('');
   }catch(e){alert(e.message)}
 }
