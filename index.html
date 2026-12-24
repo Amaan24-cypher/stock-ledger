@@ -40,7 +40,7 @@ nav button::before{display:inline-block;width:34px}
 </style></head><body>
 <h1>Stock Ledger</h1><p id="status"></p><div id="gate"><div id="cap"></div><div id="signin"><h2>Welcome back</h2><form id="login"><input name="user" placeholder="Username" required autocapitalize="none" autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button>Log in</button></form><button class="link" id="lost">Forgot password?</button><p><a href="stock-ledger.apk" download>Download Android app</a></p></div>
 <div id="firstpw" hidden><h2>Set up your login</h2><form id="first"><input name="newName" placeholder="New username" autocapitalize="none" autocomplete="username"><input name="next" type="password" minlength="8" placeholder="New password" required autocomplete="new-password"><button>Save and continue</button></form></div>
-<div id="recover" hidden><h2>Reset password</h2><form id="forgot"><input name="user" placeholder="Username" required autocapitalize="none"><button>Email me a code</button></form><form id="reset" hidden><input name="user" type="hidden"><p id="timer"></p><input name="code" inputmode="numeric" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form><button class="link" id="have">I already have a code</button><button class="link" id="back">Back to log in</button></div></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><div id="movers"></div><h2>🔍 Look up any stock</h2><form id="look"><input id="find" placeholder="Symbol or company name" autocomplete="off" required><button>Show</button></form><div id="found"></div><h2>🥧 Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>📊 Profit and loss by stock</h2><div class="box" id="plc"></div><h2>📈 Money invested over time</h2><div class="box" id="trend"></div><div class="box" id="detail" hidden><h2 id="dname"></h2><button data-range="1d">Today</button> <button data-range="1mo">1 month</button> <button data-range="1y">1 year</button> <button id="dclose">Close</button><div id="dbody"></div></div><h2>💼 Holdings</h2><div class="wrap"><table id="holdings"></table></div></section><section id="book" hidden>
+<div id="recover" hidden><h2>Reset password</h2><form id="forgot"><input name="user" placeholder="Username" required autocapitalize="none"><button>Email me a code</button></form><form id="reset" hidden><input name="user" type="hidden"><p id="timer"></p><input name="code" inputmode="numeric" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form><button class="link" id="have">I already have a code</button><button class="link" id="back">Back to log in</button></div></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><div id="movers"></div><h2>🔍 Look up any stock</h2><form id="look"><input id="find" placeholder="Symbol or company name" autocomplete="off" required><button>Show</button></form><div id="found"></div><h2>🥧 Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>📊 Profit and loss by stock</h2><div class="box" id="plc"></div><h2>📈 Money invested over time</h2><div class="box" id="trend"></div><div class="box" id="detail" hidden><h2 id="dname"></h2><button data-range="1d">Today</button> <button data-range="1mo">1 month</button> <button data-range="1y">1 year</button> <button id="dclose">Close</button><div id="dbody"></div></div><h2>💼 Holdings</h2><div class="wrap"><table id="holdings"></table></div><h2>📜 History: sold out</h2><div class="wrap"><table id="closed"></table></div></section><section id="book" hidden>
 <h2>➕ Add a trade</h2>
 <form id="trade"><input name="date" type="date" required><select name="br" required><option value="">Broker</option><option>Groww</option><option>Shree Varahi</option></select>
 <input name="sym" placeholder="Search symbol or company" required autocomplete="off"><input name="name" placeholder="Stock name">
@@ -121,14 +121,16 @@ const nameOf=sym=>names[sym]||live(data.trades).find(t=>t.sym===sym&&t.name)?.na
 fetch('EQUITY_L.csv').then(r=>r.ok?r.text():'').then(c=>{c.split('\n').slice(1).forEach(l=>{const[s,n]=l.split(',');if(n)names[s.trim()]=n.replace(/"/g,'').trim()});render()}).catch(()=>{});
 function render(){
   const src=Object.values(data.trades).filter(t=>!view||t.a||(t.br||'Unassigned')===view);
-  const{s,bad}=calc(src);let inv=0,real=0,unreal=0,rows='';
+  const{s,bad}=calc(src);let inv=0,real=0,unreal=0,rows='',closed='';
   for(const h of Object.values(s).sort((a,b)=>a.br.localeCompare(b.br)||a.sym.localeCompare(b.sym))){
     const q=h.lots.reduce((a,l)=>a+l.q,0),c=h.lots.reduce((a,l)=>a+l.q*l.c,0),p=data.prices[h.sym]?.p;
     const u=q&&p!=null?q*p-c:0;inv+=c;real+=h.real;unreal+=u;
+    if(q<1e-8){closed+=`<tr><td><button data-stock="${esc(h.sym)}">${esc(h.sym)}</button></td><td>${h.br}</td><td>Sold out</td><td>${pl(h.real)}</td></tr>`;continue}
     rows+=`<tr><td><button data-stock="${esc(h.sym)}">${esc(h.sym)}</button><br><small>${esc(nameOf(h.sym))}</small></td><td>${h.br}</td><td>${+q.toFixed(4)}</td><td>${q?money(c/q):'-'}</td><td><button data-price="${esc(h.sym)}">${p!=null?money(p):'Set price'}</button></td><td>${q&&p!=null?pl(u):'-'}</td><td>${pl(h.real)}</td></tr>`;
   }
   $('#totals').innerHTML=`<div>Invested<b>${money(inv)}</b></div><div>Unrealised P&L<b>${pl(unreal)}</b></div><div>Realised P&L<b>${pl(real)}</b></div>`+(bad?`<p class="down">${esc(bad)} has more sold than bought. Check its trades.</p>`:'');
   $('#holdings').innerHTML='<tr><th>Stock<th>Broker<th>Qty<th>Avg cost<th>Current price<th>Unrealised<th>Realised</tr>'+(rows||'<tr><td colspan="7">Add your first buy in the Trades tab.</td></tr>');
+  $('#closed').innerHTML='<tr><th>Stock<th>Broker<th>Status<th>Realised</tr>'+(closed||'<tr><td colspan="4">No sold-out stocks.</td></tr>');
   $('#trades').innerHTML='<tr><th>Date<th>Stock<th>Broker<th>Type<th>Qty<th>Price<th>Charges<th></tr>'+live(src).reverse().map(t=>`<tr><td>${t.date}</td><td>${esc(t.sym)}<br><small>${esc(nameOf(t.sym))}</small></td><td>${t.a?'All':t.br||'Unassigned'}</td><td>${t.type}</td><td>${t.a?t.a+':'+t.b:t.qty}</td><td>${t.a?'-':money(t.price)}</td><td>${t.a?'-':money(t.charges)}</td><td>${t.a?'':`<button data-edit="${t.id}">Edit</button> `}<button data-del="${t.id}">Delete</button></td></tr>`).join('');
   charts(s,src);
   dividends(real+unreal);
@@ -144,15 +146,27 @@ function donut(el,list,total){
   $(el).innerHTML=parts.length&&total?`<div class="pie"><div class="ring" style="background:conic-gradient(${parts.map(p=>p.stop)})"></div><div>${parts.map(p=>`<p><i style="background:${p.c}"></i>${esc(p.n)}: ${money(p.v)} (${(p.v/total*100).toFixed(1)}%)</p>`).join('')}</div></div>`:'No holdings yet. Add a trade in the Trades tab.';
 }
 // line chart with axes, gridlines and a pop-up that follows the cursor or finger
-function lineChart(el,pts,time,cls=''){
+// buy and sell points, only for stocks still held; old prices are adjusted for later splits and bonus
+function tradeMarks(sym){
+  const all=live(data.trades).filter(t=>t.sym===sym&&(!view||t.a||t.br===view));
+  if(!Object.values(calc(all).s).some(h=>h.lots.length))return[];
+  return all.filter(t=>!t.a&&t.type!=='DIV').map(t=>{
+    const f=all.filter(a=>a.a&&a.date>t.date).reduce((n,a)=>n*(a.type==='SPLIT'?a.a/a.b:1+a.a/a.b),1),buy=t.type==='BUY';
+    return{t:Date.parse(t.date+'T09:15:00+05:30'),v:t.price/f,buy,text:`${buy?'Buy':'Sell'} ${t.qty} @ ${money(t.price)}`};
+  });
+}
+function lineChart(el,pts,time,cls='',marks=[]){
   const box=$(el),W=Math.max(300,box.clientWidth||600),H=240,L=78,R=12,T=12,B=28;
-  const vals=pts.map(p=>p[1]),pad=(Math.max(...vals)-Math.min(...vals))*.08||1,lo=Math.max(0,Math.min(...vals)-pad),hi=Math.max(...vals)+pad;
+  marks=time?[]:marks.filter(m=>m.t>=pts[0][0]-864e5&&m.t<=pts.at(-1)[0]+864e5);
+  const vals=[...pts.map(p=>p[1]),...marks.map(m=>m.v)],pad=(Math.max(...vals)-Math.min(...vals))*.08||1,lo=Math.max(0,Math.min(...vals)-pad),hi=Math.max(...vals)+pad;
   const t0=pts[0][0],t1=pts.at(-1)[0],x=t=>L+(t-t0)/(t1-t0||1)*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
   const label=t=>new Date(t).toLocaleString('en-IN',time?{hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'short',year:'2-digit'});
   const grid=[0,1,2,3,4].map(i=>{const v=lo+(hi-lo)*i/4;return`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${money(Math.round(v))}</text>`}).join('');
   const dates=[['start',t0],['middle',(t0+t1)/2],['end',t1]].map(([a,t])=>`<text x="${x(t)}" y="${H-8}" text-anchor="${a}">${label(t)}</text>`).join('');
+  const mx0=m=>x(Math.min(t1,Math.max(t0,m.t)));
+  const dots=marks.map(m=>`<circle cx="${mx0(m)}" cy="${y(m.v)}" r="6" fill="${m.buy?'#16a34a':'#dc2626'}" stroke="#fff" stroke-width="2"/>`).join('');
   const line=pts.map(p=>`${x(p[0])},${y(p[1])}`).join(' ');
-  box.innerHTML=`<svg class="chart ${cls}" viewBox="0 0 ${W} ${H}">${grid}${dates}<path d="M${L} ${T}V${H-B}H${W-R}" fill="none" stroke="currentColor" opacity=".5"/><polygon points="${L},${H-B} ${line} ${W-R},${H-B}" fill="currentColor" opacity=".15"/><polyline points="${line}" fill="none" stroke="currentColor" stroke-width="2.5"/><g visibility="hidden"><line y1="${T}" y2="${H-B}" stroke="currentColor" stroke-dasharray="4"/><circle r="5" fill="currentColor"/><rect width="150" height="42" rx="8" fill="var(--card)" stroke="currentColor"/><text></text><text font-weight="700"></text></g></svg>`;
+  box.innerHTML=`<svg class="chart ${cls}" viewBox="0 0 ${W} ${H}">${grid}${dates}<path d="M${L} ${T}V${H-B}H${W-R}" fill="none" stroke="currentColor" opacity=".5"/><polygon points="${L},${H-B} ${line} ${W-R},${H-B}" fill="currentColor" opacity=".15"/><polyline points="${line}" fill="none" stroke="currentColor" stroke-width="2.5"/>${dots}<g visibility="hidden"><line y1="${T}" y2="${H-B}" stroke="currentColor" stroke-dasharray="4"/><circle r="5" fill="currentColor"/><rect width="150" height="42" rx="8" fill="var(--card)" stroke="currentColor"/><text></text><text font-weight="700"></text></g></svg>`;
   const svg=box.firstChild,tip=svg.querySelector('g'),[cross,dot,rect,when,what]=tip.children;
   const set=(n,o)=>{for(const k in o)n.setAttribute(k,o[k])};
   svg.onpointermove=svg.onpointerdown=e=>{
@@ -160,7 +174,9 @@ function lineChart(el,pts,time,cls=''){
     const[t,v]=pts.reduce((a,p)=>Math.abs(x(p[0])-mx)<Math.abs(x(a[0])-mx)?p:a);
     const px=x(t),bx=px>W/2?px-160:px+10;
     set(cross,{x1:px,x2:px});set(dot,{cx:px,cy:y(v)});set(rect,{x:bx,y:T});set(when,{x:bx+8,y:T+17});set(what,{x:bx+8,y:T+34});
-    when.textContent=label(t);what.textContent=money(v);tip.setAttribute('visibility','visible');
+    when.textContent=label(t);what.textContent=money(v);
+    const my=(e.clientY-r.top)/r.height*H,m=marks.find(m=>Math.hypot(mx0(m)-mx,y(m.v)-my)<14);
+    if(m){set(dot,{cx:mx0(m),cy:y(m.v)});set(cross,{x1:mx0(m),x2:mx0(m)});when.textContent=label(m.t);what.textContent=m.text}tip.setAttribute('visibility','visible');
   };
   svg.onpointerleave=e=>{if(e.pointerType==='mouse')tip.setAttribute('visibility','hidden')};
 }
@@ -390,14 +406,14 @@ async function showStock(){
     if(y.length)html+=`<p>20-day average ${avg(20)} | 50-day average ${avg(50)}<br>1-year range ${money(Math.min(...y))} to ${money(Math.max(...y))}</p>`;
     html+='<h2>Recent news</h2>'+(r.news.filter(n=>/^https:/.test(n.link)).map(n=>`<p><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a><br><small>${new Date(n.at).toLocaleDateString('en-IN')}</small></p>`).join('')||'<p>No headlines found.</p>');
     $('#dbody').innerHTML=html+'<small>Past prices, possibly delayed. Not a forecast or advice.</small>';
-    if(p.length>1)lineChart('#schart',r.points,range==='1d',p.at(-1)<p[0]?'down':'up');
+    if(p.length>1)lineChart('#schart',r.points,range==='1d','',tradeMarks(shown));
   }catch(e){if(want===shown+range)$('#dbody').textContent='Could not load: '+e.message}
 }
 function openStock(){$('#dbody').textContent='Loading...';showStock()}
 $('#dclose').onclick=()=>{shown='';$('#detail').hidden=true};
 document.addEventListener('click',e=>{
   const{stock,range:r}=e.target.dataset;
-  if(stock){shown=stock;range='1d';$('#dname').textContent=stock+' '+nameOf(stock);$('#detail').hidden=false;openStock();$('#detail').scrollIntoView()}
+  if(stock){shown=stock;range=tradeMarks(stock).length?'1y':'1d';$('#dname').textContent=stock+' '+nameOf(stock);$('#detail').hidden=false;openStock();$('#detail').scrollIntoView()}
   if(r){range=r;openStock()}
 });
 setInterval(()=>document.hidden||showStock(),60000);
