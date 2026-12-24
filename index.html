@@ -45,6 +45,7 @@ svg.chart line{stroke-dasharray:3 5}.glow{filter:drop-shadow(0 3px 6px #6366f199
 nav [data-tab=watch]::before{content:"👀"}nav [data-tab=stats]::before{content:"📐"}nav [data-tab=goal]::before{content:"🎯"}nav [data-tab=tools]::before{content:"🗄️"}nav{overflow-y:auto}
 #eye{position:fixed;z-index:19;top:calc(12px + env(safe-area-inset-top,0px));right:12px}body.out #eye{display:none}
 body.hide #totals b,body.hide td,body.hide .box,body.hide #movers{filter:blur(7px)}progress{width:100%;height:18px;accent-color:var(--accent);display:block;margin:10px 0}
+.suggest button{display:block;width:100%;text-align:left;margin:4px 0}
 </style></head><body>
 <h1>Stock Ledger</h1><p id="status"></p><div id="gate"><div id="cap"></div><div id="signin"><h2>Welcome back</h2><form id="login"><input name="user" placeholder="Username" required autocapitalize="none" autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button>Log in</button></form><button class="link" id="lost">Forgot password?</button><p><a href="stock-ledger.apk" download>Download Android app</a></p></div>
 <div id="firstpw" hidden><h2>Set up your login</h2><form id="first"><input name="newName" placeholder="New username" autocapitalize="none" autocomplete="username"><input name="next" type="password" minlength="8" placeholder="New password" required autocomplete="new-password"><button>Save and continue</button></form></div>
@@ -61,7 +62,7 @@ body.hide #totals b,body.hide td,body.hide .box,body.hide #movers{filter:blur(7p
 <form id="action"><input name="date" type="date" required><input name="sym" placeholder="Symbol" required pattern="[A-Za-z0-9&.\-]+">
 <select name="type"><option>BONUS</option><option>SPLIT</option></select>
 <input name="a" type="number" min="1" step="1" placeholder="First number" required><input name="b" type="number" min="1" step="1" placeholder="Second number" required><button>Save</button></form>
-<h2>🧾 Trades</h2><div class="wrap"><table id="trades"></table></div>
+<h2>🧾 Trades</h2><button id="csv">⬇️ Export history (CSV)</button><div class="wrap"><table id="trades"></table></div>
 </section><section id="watch" hidden><h2>👀 Watchlist and alerts</h2><form id="wform"><input name="sym" placeholder="NSE symbol" required autocapitalize="characters"><input name="hi" type="number" step="any" placeholder="Target ₹"><input name="lo" type="number" step="any" placeholder="Stop-loss ₹"><button>Add or update</button></form><button id="wref">Refresh prices</button><div class="wrap"><table id="wtab"></table></div></section>
 <section id="stats" hidden><h2>📐 Yearly return (XIRR)</h2><div class="box" id="xirr"></div><h2>🗓️ Realised gain by month, before STT</h2><div class="box" id="monthly"></div></section>
 <section id="goal" hidden><h2>🎯 Portfolio goal</h2><form id="gform"><input name="amount" type="number" min="1" placeholder="Target value ₹" required><button>Save goal</button></form><div class="box" id="gbox"></div></section>
@@ -309,6 +310,30 @@ document.addEventListener('click',e=>{
   if(unwatch){data.prices['_w_'+unwatch]={sym:unwatch,del:true,u:Date.now()};commit()}
   if(watch){document.querySelector('[data-tab=home]').click();const b=document.createElement('button');b.dataset.stock=watch;document.body.append(b);b.click();b.remove()}
 });
+// same symbol and company search for the dividend and watchlist boxes
+function suggest(input){
+  input.placeholder='Symbol or company name';input.autocomplete='off';
+  const list=document.createElement('div');list.className='suggest';input.form.after(list);
+  input.addEventListener('input',()=>{
+    const q=input.value.trim().toUpperCase();
+    const found=q?Object.entries(names).filter(([s,n])=>s.startsWith(q)||n.toUpperCase().includes(q)).slice(0,6):[];
+    list.replaceChildren(...found.map(([s,n])=>{
+      const b=document.createElement('button');b.type='button';b.textContent=`${s} - ${n}`;
+      b.onclick=()=>{input.value=s;list.replaceChildren()};return b;
+    }));
+  });
+  input.form.addEventListener('reset',()=>list.replaceChildren());
+}
+suggest($('#div').elements.sym);suggest($('#wform').elements.sym);
+const cell=v=>{let t=String(v??'');if(typeof v==='string'&&/^[=+\-@]/.test(t))t="'"+t;return'"'+t.replace(/"/g,'""')+'"'};
+$('#csv').onclick=()=>{
+  const rows=live(data.trades).map(t=>[t.date,t.sym,nameOf(t.sym),t.a?'All':t.br||'Unassigned',t.type,t.qty,t.price,t.charges,t.a?t.a+' to '+t.b:'',t.note]);
+  for(const d of Object.values(data.divs||{}))if(!d.del)rows.push([d.date,d.sym,nameOf(d.sym),d.br,'DIVIDEND','','','',d.amount,'']);
+  rows.sort((a,b)=>a[0].localeCompare(b[0]));
+  const csv=[['Date','Symbol','Company','Broker','Type','Quantity','Price','Charges','Ratio or dividend','Note'],...rows].map(r=>r.map(cell).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));
+  a.download='trade-history-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+};
 function merge(remote){
   for(const k of['trades','prices','divs'])for(const[id,v]of Object.entries(remote[k]||{}))if(!(data[k]||(data[k]={}))[id]||v.u>data[k][id].u)data[k][id]=v;
 }
@@ -349,7 +374,7 @@ document.onclick=e=>{
   if(price){const v=prompt('Current price of '+price);if(v&&+v>=0){data.prices[price]={p:+v,u:Date.now()};commit()}}
 };
 let typed=false,editing=null;const tf=$('#trade');
-function stopEdit(){editing=null;typed=false;tf.reset();$('#hits').innerHTML='';$('#trade button').textContent='Save trade';$('#cancel').hidden=true}
+function stopEdit(){tf.elements.name.readOnly=false;editing=null;typed=false;tf.reset();$('#hits').innerHTML='';$('#trade button').textContent='Save trade';$('#cancel').hidden=true}
 $('#cancel').onclick=stopEdit;
 document.addEventListener('click',e=>{
   const t=data.trades[e.target.dataset.edit];if(!t)return;
@@ -360,7 +385,7 @@ document.addEventListener('click',e=>{
 tf.oninput=e=>{
   const n=e.target.name,el=tf.elements;
   if(n==='sym'){
-    const q=el.sym.value.trim().toUpperCase();el.name.value=names[q]||'';
+    const q=el.sym.value.trim().toUpperCase();el.name.value=names[q]||'';el.name.readOnly=!!names[q];
     $('#hits').innerHTML=q?Object.entries(names).filter(([s,m])=>s.startsWith(q)||m.toUpperCase().includes(q)).slice(0,6).map(([s,m])=>`<button type="button" data-pick="${esc(s)}">${esc(s)} - ${esc(m)}</button>`).join(''):'';
   }
   if(n==='charges')typed=el.charges.value!=='';
@@ -434,7 +459,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('click',e=>{
   const{pick,move,tab}=e.target.dataset;
-  if(pick){tf.elements.sym.value=pick;tf.elements.name.value=names[pick];$('#hits').innerHTML=''}
+  if(pick){tf.elements.sym.value=pick;tf.elements.name.value=names[pick];tf.elements.name.readOnly=true;$('#hits').innerHTML=''}
   if(tab==='settings')feeForm();
   if(move&&confirm('Move all unassigned trades to '+move+'?')){Object.values(data.trades).forEach(t=>{if(!t.br&&!t.a){t.br=move;t.u=Date.now()}});commit()}
 });
