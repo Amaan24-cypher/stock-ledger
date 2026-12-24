@@ -401,12 +401,31 @@ $('#theme').onclick=()=>{
 };
 $('#digref').onclick=loadDigits;
 if(!cfg.token)loadDigits();
+function device(){
+  let id=localStorage.getItem('device');
+  if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('device',id)}
+  return id;
+}
+// hide the send button while a non-Gmail address is typed
+function gmailOnly(input){
+  const form=input.form,button=form.querySelector('button:not([type=button])');
+  const note=document.createElement('small');note.className='down';note.textContent='Only @gmail.com addresses are accepted';note.hidden=true;
+  form.append(note);
+  const check=()=>{
+    const v=input.value.trim(),isEmail=input.type==='email'||v.includes('@');
+    const bad=v!==''&&isEmail&&!/^[a-z0-9._%+-]+@gmail\.com$/i.test(v);
+    button.hidden=bad;note.hidden=!bad;input.setCustomValidity(bad?'Only @gmail.com addresses are accepted':'');
+  };
+  input.addEventListener('input',check);
+  form.addEventListener('reset',()=>setTimeout(check));
+}
+document.querySelectorAll('input[type=email],#forgot input[name=user],#login input[name=user]').forEach(gmailOnly);
 function showOnly(id){for(const n of['uname','pass','mail','help','myreset','support']){const f=$('#'+n);f.hidden=n!==id||!f.hidden}}
 document.addEventListener('click',e=>{if(e.target.dataset.show)showOnly(e.target.dataset.show)});
 $('#rpass').onclick=()=>run(async()=>{await me('mycode');$('#myreset').hidden=true;showOnly('myreset')},'A code was sent to your recovery email.');
 onForm('#myreset',(f,form)=>run(async()=>{await api({...f,user:cfg.user,action:'reset'});form.reset();form.hidden=true;delete cfg.token;store();gate();recover(false)},'Password changed. Log in again.'));
-onForm('#help',(f,form)=>run(async()=>{await me('help',f);form.reset();form.hidden=true},'Message sent to the admin.'));
-onForm('#support',(f,form)=>run(async()=>{try{await api({...f,action:'support',...human()})}finally{resetCaptcha()}form.reset();form.hidden=true},'Message sent to the admin.'));
+onForm('#help',(f,form)=>run(async()=>{await me('help',{...f,device:device()});form.reset();form.hidden=true},'Message sent to the admin.'));
+onForm('#support',(f,form)=>run(async()=>{try{await api({...f,action:'support',device:device(),...human()})}finally{resetCaptcha()}form.reset();form.hidden=true},'Message sent to the admin.'));
 if(window.Capacitor)document.querySelectorAll('.apk').forEach(a=>a.hidden=true);
 function merge(remote){
   for(const k of['trades','prices','divs'])for(const[id,v]of Object.entries(remote[k]||{}))if(!(data[k]||(data[k]={}))[id]||v.u>data[k][id].u)data[k][id]=v;
