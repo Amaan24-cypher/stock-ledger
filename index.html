@@ -48,9 +48,9 @@ body.hide #totals b,body.hide td,body.hide .box,body.hide #movers{filter:blur(7p
 </style></head><body>
 <h1>Stock Ledger</h1><p id="status"></p><div id="gate"><div id="cap"></div><div id="signin"><h2>Welcome back</h2><form id="login"><input name="user" placeholder="Username" required autocapitalize="none" autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button>Log in</button></form><button class="link" id="lost">Forgot password?</button><p><a href="stock-ledger.apk" download>Download Android app</a></p></div>
 <div id="firstpw" hidden><h2>Set up your login</h2><form id="first"><input name="newName" placeholder="New username" autocapitalize="none" autocomplete="username"><input name="next" type="password" minlength="8" placeholder="New password" required autocomplete="new-password"><button>Save and continue</button></form></div>
-<div id="recover" hidden><h2>Reset password</h2><form id="forgot"><input name="user" placeholder="Username" required autocapitalize="none"><button>Email me a code</button></form><form id="reset" hidden><input name="user" type="hidden"><p id="timer"></p><input name="code" inputmode="numeric" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form><button class="link" id="have">I already have a code</button><button class="link" id="back">Back to log in</button></div></div><section id="home"><select id="view"><option value="">All brokers</option><option>Groww</option><option>Shree Varahi</option><option>Unassigned</option></select><div id="totals"></div><div id="alerts"></div><div id="movers"></div><h2>🔍 Look up any stock</h2><form id="look"><input id="find" placeholder="Symbol or company name" autocomplete="off" required><button>Show</button></form><div id="found"></div><h2>🥧 Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>📊 Profit and loss by stock</h2><div class="box" id="plc"></div><h2>📈 Money invested over time</h2><div class="box" id="trend"></div><div class="box" id="detail" hidden><h2 id="dname"></h2><button data-range="1d">Today</button> <button data-range="1mo">1 month</button> <button data-range="1y">1 year</button> <button id="dclose">Close</button><div id="dbody"></div></div><h2>💼 Holdings</h2><div class="wrap"><table id="holdings"></table></div><h2>📜 History: sold out</h2><div class="wrap"><table id="closed"></table></div></section><section id="book" hidden>
+<div id="recover" hidden><h2>Reset password</h2><form id="forgot"><input name="user" placeholder="Username" required autocapitalize="none"><button>Email me a code</button></form><form id="reset" hidden><input name="user" type="hidden"><p id="timer"></p><input name="code" inputmode="numeric" placeholder="6-digit code" required><input name="newPassword" type="password" minlength="8" placeholder="New password" required><button>Set new password</button></form><button class="link" id="have">I already have a code</button><button class="link" id="back">Back to log in</button></div></div><section id="home"><select id="view"><option value="">All brokers</option></select><div id="totals"></div><div id="alerts"></div><div id="movers"></div><h2>🔍 Look up any stock</h2><form id="look"><input id="find" placeholder="Symbol or company name" autocomplete="off" required><button>Show</button></form><div id="found"></div><h2>🥧 Portfolio value by stock</h2><div class="box" id="alloc"></div><h2>📊 Profit and loss by stock</h2><div class="box" id="plc"></div><h2>📈 Money invested over time</h2><div class="box" id="trend"></div><div class="box" id="detail" hidden><h2 id="dname"></h2><button data-range="1d">Today</button> <button data-range="1mo">1 month</button> <button data-range="1y">1 year</button> <button id="dclose">Close</button><div id="dbody"></div></div><h2>💼 Holdings</h2><div class="wrap"><table id="holdings"></table></div><h2>📜 History: sold out</h2><div class="wrap"><table id="closed"></table></div></section><section id="book" hidden>
 <h2>➕ Add a trade</h2>
-<form id="trade"><input name="date" type="date" required><select name="br" required><option value="">Broker</option><option>Groww</option><option>Shree Varahi</option></select>
+<form id="trade"><input name="date" type="date" required><select name="br" required><option value="">Broker</option></select>
 <input name="sym" placeholder="Search symbol or company" required autocomplete="off"><input name="name" placeholder="Stock name">
 <select name="type"><option>BUY</option><option>SELL</option></select>
 <input name="qty" type="number" step="any" min="0.0001" placeholder="Quantity" required>
@@ -66,7 +66,9 @@ body.hide #totals b,body.hide td,body.hide .box,body.hide #movers{filter:blur(7p
 <section id="stats" hidden><h2>📐 Yearly return (XIRR)</h2><div class="box" id="xirr"></div><h2>🗓️ Realised gain by month, before STT</h2><div class="box" id="monthly"></div></section>
 <section id="goal" hidden><h2>🎯 Portfolio goal</h2><form id="gform"><input name="amount" type="number" min="1" placeholder="Target value ₹" required><button>Save goal</button></form><div class="box" id="gbox"></div></section>
 <section id="tools" hidden><h2>🗄️ Backup and restore</h2><div class="box"><p>Download a copy of your data (use a browser; the APK may not save files).</p><button id="backup">Download backup</button><p>Restore from a backup file:</p><input type="file" id="restore" accept=".json"></div></section>
-<section id="tax" hidden><h2>🧮 Capital gains</h2><select id="fy"></select><div class="wrap"><table id="summary"></table></div><h2>💰 Dividends</h2><form id="div"><input name="date" type="date" required><select name="br" required><option value="">Broker</option><option>Groww</option><option>Shree Varahi</option></select><input name="sym" placeholder="Symbol" required autocapitalize="characters"><input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount received ₹" required><button>Save dividend</button></form><p id="divsum"></p><div class="wrap"><table id="divs"></table></div><h2>📦 Sold lots</h2><div class="wrap"><table id="lots"></table></div><p>For reference only. STT is estimated and added back. * Bought before February 2018: grandfathering is not applied.</p></section><section id="settings" hidden><h2>⚙️ Brokerage and taxes (delivery)</h2><p>Brokerage is the percentage of trade value, limited by the minimum and maximum. DP is per stock per day on sells, before GST.</p><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><button data-move="Groww">Groww</button> <button data-move="Shree Varahi">Shree Varahi</button></section><section id="sync" hidden><h2>👤 Account</h2><p id="who"></p><button id="logout">Log out</button> <a href="stock-ledger.apk" download>Download Android app</a> <label><input type="checkbox" id="auto"> Log out after 5 minutes without activity</label>
+<section id="tax" hidden><h2>🧮 Capital gains</h2><select id="fy"></select><div class="wrap"><table id="summary"></table></div><h2>💰 Dividends</h2><form id="div"><input name="date" type="date" required><select name="br" required><option value="">Broker</option></select><input name="sym" placeholder="Symbol" required autocapitalize="characters"><input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount received ₹" required><button>Save dividend</button></form><p id="divsum"></p><div class="wrap"><table id="divs"></table></div><h2>📦 Sold lots</h2><div class="wrap"><table id="lots"></table></div><p>For reference only. STT is estimated and added back. * Bought before February 2018: grandfathering is not applied.</p></section><section id="settings" hidden><h2>🏦 Brokers</h2><div class="wrap"><table id="btab"></table></div>
+<h2 id="btitle">Add broker</h2><form id="bform"><input name="name" placeholder="Broker name" required maxlength="30"><input name="pct" type="number" step="any" min="0" placeholder="Brokerage %" required><input name="min" type="number" step="any" min="0" placeholder="Min ₹" required><input name="max" type="number" step="any" min="0" placeholder="Max ₹" required><input name="dp" type="number" step="any" min="0" placeholder="DP ₹ per sell" required><button>Save broker</button><button type="button" id="bcancel">Clear</button></form>
+<h2>⚙️ Taxes (delivery)</h2><form id="feeform"></form><h2>Older trades</h2><p>Move all unassigned trades to:</p><div id="moves"></div></section><section id="sync" hidden><h2>👤 Account</h2><p id="who"></p><button id="logout">Log out</button> <a href="stock-ledger.apk" download>Download Android app</a> <label><input type="checkbox" id="auto"> Log out after 5 minutes without activity</label>
 <h2>Change username</h2><form id="uname"><input name="next" placeholder="New username" required autocapitalize="none"><input name="current" type="password" placeholder="Current password" required><button>Change username</button></form>
 <h2>Change password</h2><form id="pass"><input name="old" type="password" placeholder="Current password" required><input name="next" type="password" minlength="8" placeholder="New password" required><button>Change password</button></form>
 <h2>Recovery email</h2><form id="mail"><input name="email" type="email" placeholder="Email" required><input name="current" type="password" placeholder="Current password" required><button>Save email</button></form>
@@ -124,7 +126,7 @@ function charge(t){
   const f=fees(),b=f[t.br],x=f.tax,v=t.qty*t.price;if(!b||!v)return 0;
   const brok=Math.max(b.min,Math.min(b.max,v*b.pct/100)),exch=v*x.exch/100,sebi=v*x.sebi/100;
   const again=live(data.trades).some(o=>o.id!==t.id&&o.type==='SELL'&&o.br===t.br&&o.sym===t.sym&&o.date===t.date);
-  const dp=t.type==='SELL'&&!again?(t.br==='Groww'&&v<100?3.5:b.dp):0;
+  const dp=t.type==='SELL'&&!again?(v<100?b.small??(t.br==='Groww'?3.5:b.dp):b.dp):0;
   return +(brok+dp+exch+sebi+(brok+dp+exch+sebi)*x.gst/100+v*x.stt/100+(t.type==='BUY'?v*x.stamp/100:0)).toFixed(2);
 }
 const esc=v=>String(v).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
@@ -132,6 +134,7 @@ let names={},view='';
 const nameOf=sym=>names[sym]||live(data.trades).find(t=>t.sym===sym&&t.name)?.name||'';
 fetch('EQUITY_L.csv').then(r=>r.ok?r.text():'').then(c=>{c.split('\n').slice(1).forEach(l=>{const[s,n]=l.split(',');if(n)names[s.trim()]=n.replace(/"/g,'').trim()});render()}).catch(()=>{});
 function render(){
+  fillBrokers();
   const src=Object.values(data.trades).filter(t=>!view||t.a||(t.br||'Unassigned')===view);
   const{s,bad}=calc(src);let inv=0,real=0,unreal=0,rows='',closed='';
   for(const h of Object.values(s).sort((a,b)=>a.br.localeCompare(b.br)||a.sym.localeCompare(b.sym))){
@@ -283,7 +286,7 @@ $('#backup').onclick=()=>{
 };
 // only well-formed records are accepted from a backup file
 function valid(k,v){
-  const sym=/^[A-Z0-9&.\-]{1,20}$/,date=/^\d{4}-\d\d-\d\d$/,br=['Groww','Shree Varahi',undefined,''].includes(v.br),num=n=>Number.isFinite(n)&&n>=0;
+  const sym=/^[A-Z0-9&.\-]{1,20}$/,date=/^\d{4}-\d\d-\d\d$/,br=!v.br||/^[A-Za-z0-9 .&-]{2,30}$/.test(v.br),num=n=>Number.isFinite(n)&&n>=0;
   if(k==='prices')return true;
   if(!/^[a-z0-9]+$/.test(v.id)||!date.test(v.date)||!sym.test(v.sym)||!br)return false;
   if(k==='divs')return num(v.amount);
@@ -350,7 +353,7 @@ function stopEdit(){editing=null;typed=false;tf.reset();$('#hits').innerHTML='';
 $('#cancel').onclick=stopEdit;
 document.addEventListener('click',e=>{
   const t=data.trades[e.target.dataset.edit];if(!t)return;
-  stopEdit();editing=t.id;
+  stopEdit();editing=t.id;fillBrokers(t.br);
   for(const k of['date','br','sym','name','type','qty','price','charges','note'])tf.elements[k].value=t[k]??'';
   $('#trade button').textContent='Update trade';$('#cancel').hidden=false;tf.scrollIntoView();
 });
@@ -381,14 +384,54 @@ document.addEventListener('click',e=>{
   if(e.target.id==='menu')$('nav').classList.toggle('open');else $('nav').classList.remove('open');
 });
 $('#view').onchange=e=>{view=e.target.value;render()};
+const brokers=all=>Object.keys(fees()).filter(k=>k!=='tax'&&(all||!fees()[k].off));
+function fillBrokers(extra){
+  for(const[el,first,list]of[[$('#trade').elements.br,'Broker',brokers()],[$('#div').elements.br,'Broker',brokers()],[$('#view'),'All brokers',[...brokers(true),'Unassigned']]]){
+    const keep=el===$('#view')?view:(el===$('#trade').elements.br&&extra)||el.value;
+    const names=keep&&!list.includes(keep)?[...list,keep]:list;
+    el.innerHTML=`<option value="">${first}</option>`+names.map(n=>`<option>${esc(n)}</option>`).join('');el.value=keep;
+  }
+  $('#btab').innerHTML='<tr><th>Broker<th>Brokerage<th>Min / Max<th>DP<th></tr>'+brokers(true).map(n=>{const b=fees()[n];return`<tr><td>${esc(n)}${b.off?' (deleted)':''}</td><td>${b.pct}%</td><td>${money(b.min)} / ${money(b.max)}</td><td>${money(b.dp)}</td><td><button data-bedit="${esc(n)}">Edit</button> <button data-bdel="${esc(n)}">${b.off?'Restore':'Delete'}</button></td></tr>`}).join('');
+  $('#moves').innerHTML=brokers().map(n=>`<button data-move="${esc(n)}">${esc(n)}</button> `).join('');
+}
+let oldName='';
+function saveFees(f){data.prices._fees={f,u:Date.now()};commit()}
+function clearBroker(){oldName='';$('#bform').reset();$('#btitle').textContent='Add broker'}
+$('#bcancel').onclick=clearBroker;
+$('#bform').onsubmit=e=>{
+  e.preventDefault();const v=Object.fromEntries(new FormData(e.target)),name=v.name.trim(),f=structuredClone(fees());
+  if(!/^[A-Za-z0-9 .&-]{2,30}$/.test(name)||['tax','Unassigned'].includes(name))return alert('Use 2 to 30 letters, digits or spaces.');
+  if(name!==oldName&&Object.hasOwn(f,name))return alert('A broker with that name already exists.');
+  const before=f[oldName]||{};
+  if(oldName&&oldName!==name){
+    if(oldName==='Groww')before.small??=3.5;
+    delete f[oldName];
+    for(const x of[...Object.values(data.trades),...Object.values(data.divs||{})])if(x.br===oldName){x.br=name;x.u=Date.now()}
+    if(view===oldName)view=name;
+  }
+  f[name]={...before,pct:+v.pct,min:+v.min,max:+v.max,dp:+v.dp};clearBroker();saveFees(f);
+};
 function feeForm(){
-  $('#feeform').innerHTML=Object.entries(fees()).map(([g,o])=>Object.entries(o).map(([k,v])=>`<label>${g==='tax'?'':g+' '}${{pct:'brokerage %',max:'max ₹',min:'min ₹',dp:'DP ₹',stt:'STT %',exch:'Exchange %',sebi:'SEBI %',stamp:'Stamp duty % (buy)',gst:'GST %'}[k]}<br><input type="number" step="any" min="0" required name="${g}|${k}" value="${v}"></label>`).join('')).join('')+'<button>Save charges</button>';
+  $('#feeform').innerHTML=Object.entries(fees().tax).map(([k,v])=>`<label>${{stt:'STT %',exch:'Exchange %',sebi:'SEBI %',stamp:'Stamp duty % (buy)',gst:'GST %'}[k]}<br><input type="number" step="any" min="0" required name="${k}" value="${v}"></label>`).join('')+'<button>Save taxes</button>';
 }
 $('#feeform').onsubmit=e=>{
-  e.preventDefault();const f=JSON.parse(JSON.stringify(DEF));
-  for(const[n,v]of new FormData(e.target)){const[g,k]=n.split('|');f[g][k]=+v}
-  data.prices._fees={f,u:Date.now()};commit();alert('Charges saved.');
+  e.preventDefault();const f=structuredClone(fees());
+  for(const[k,v]of new FormData(e.target))f.tax[k]=+v;
+  saveFees(f);alert('Taxes saved.');
 };
+document.addEventListener('click',e=>{
+  const{bedit,bdel}=e.target.dataset;
+  if(bedit){
+    const el=$('#bform').elements,b=fees()[bedit];oldName=bedit;el.name.value=bedit;
+    for(const k of['pct','min','max','dp'])el[k].value=b[k];
+    $('#btitle').textContent='Edit '+bedit;$('#bform').scrollIntoView();
+  }
+  if(bdel){
+    const f=structuredClone(fees());
+    if(!f[bdel].off&&!confirm('Delete '+bdel+'? Its old trades stay in your history.'))return;
+    f[bdel].off=!f[bdel].off;clearBroker();saveFees(f);
+  }
+});
 document.addEventListener('click',e=>{
   const{pick,move,tab}=e.target.dataset;
   if(pick){tf.elements.sym.value=pick;tf.elements.name.value=names[pick];$('#hits').innerHTML=''}
